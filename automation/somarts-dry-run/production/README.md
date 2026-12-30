@@ -2,6 +2,10 @@
 
 The production worker is separate from the sandbox and starts with submission disabled. It accepts status events from Invoices, uses a Notion connection scoped to that database, and submits in a signed-in Cloudflare Browser Run session. The finance reviewer uses the structured Payee name, Payee mailing address, and Bill.com email properties with the original PDF and the other reviewed invoice fields.
 
+## Rollout status
+
+Google rejected sign-in in the hosted Browser Run session with “This browser or app may not be secure.” The session was closed and production submission is disabled. The saved approval stays in Notion, and the prompted Notion Agent browser is the verified submission path. To continue testing the hosted path, first verify sign-in in a supported browser environment or use a submission interface approved by SOMArts. [Google supported-browser guidance](https://support.google.com/accounts/answer/7675428?co=GENIE.Platform%3DDesktop&hl=en).
+
 ## Rollout and replay protection
 
 - Set the new-ticket cutover and permitted human approver IDs in the private deployment configuration. Explicitly exclude the historical submitted ticket, its original source message, and the references from prior receipts. Existing submission or payment evidence blocks a reapproved ticket. Use the assigned SOMArts reference when present.
