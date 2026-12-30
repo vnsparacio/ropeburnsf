@@ -6,6 +6,10 @@ The production worker is separate from the sandbox and starts with submission di
 
 Google rejected sign-in in the hosted Browser Run session with “This browser or app may not be secure.” The session was closed and production submission is disabled. The saved approval stays in Notion, and the prompted Notion Agent browser is the verified submission path. To continue testing the hosted path, first verify sign-in in a supported browser environment or use a submission interface approved by SOMArts. [Google supported-browser guidance](https://support.google.com/accounts/answer/7675428?co=GENIE.Platform%3DDesktop&hl=en).
 
+### Validate a hosted desktop
+
+Use a persistent desktop approved by Rope Burn and sign in manually to the shared Google account in ordinary Chrome. Open the SOMArts form there and verify that Google accepts the account and offers the PDF upload. Test the replacement browser runner with a dummy invoice and an offline or private test form before connecting the production trigger. Keep the signed-in browser profile on the desktop. Keep the existing Notion approval checks and Cloudflare submission ledger as the authority for each attempt, including the historical invoice exclusion.
+
 ## Rollout and replay protection
 
 - Set the new-ticket cutover and permitted human approver IDs in the private deployment configuration. Explicitly exclude the historical submitted ticket, its original source message, and the references from prior receipts. Existing submission or payment evidence blocks a reapproved ticket. Use the assigned SOMArts reference when present.
