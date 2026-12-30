@@ -1,0 +1,15 @@
+# SOMArts production submission worker
+
+The production worker is separate from the sandbox and starts with submission disabled. It accepts status events from Invoices, uses a Notion connection scoped to that database, and submits in a signed-in Cloudflare Browser Run session. The finance reviewer uses the structured Payee name, Payee mailing address, and Bill.com email properties with the original PDF and the other reviewed invoice fields.
+
+## Rollout and replay protection
+
+- Set the new-ticket cutover and permitted human approver IDs in the private deployment configuration. Explicitly exclude the historical submitted ticket, its original source message, and the references from prior receipts. Existing submission or payment evidence blocks a reapproved ticket. Use the assigned SOMArts reference when present.
+- Verify the real hosted Google session with a read-only preflight. Keep the approved workspace, form URL, Google account, API tokens, and integration details in protected deployment settings. The project lead signs into a fresh hosted browser and the worker saves the verified session in its private Durable Object storage.
+- The production Notion automation sends the `Status` property when Status becomes Approved. The worker rereads the ticket and checks the approving actor, version, invoice details, and prior receipts in Notion. The durable queue claims the ticket and reference, source email identifier, and original PDF digest. Duplicate events and historical tickets cannot reach the Submit step.
+- Recheck the unchanged ticket before allowing one Forms POST. Record the submit attempt before the click, then save the confirmation and date on the ticket. If the confirmation is uncertain, reconcile the response copy before retrying. The worker can retry recording the outcome without attempting the form again.
+- Verify the live trigger and signed-in account before enabling submission for new tickets. Keep the sandbox separate. An actual approved invoice is the first production submission. The unattended failure email from an integration-written status change still needs verification.
+
+## Deployment checks
+
+From the parent folder, `npm test` checks historical exclusions, stale approvals, copied references and source emails, approved field extraction, and the separate no-submit sandbox. `npx wrangler deploy --dry-run --config wrangler.production.jsonc` builds the production worker. A production deployment takes a separate, private secrets file. Keep `ENABLE_SUBMISSION` disabled during setup. The `/health` endpoint reports whether submission is enabled.

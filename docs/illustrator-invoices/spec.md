@@ -76,6 +76,8 @@ Run the form steps in a dedicated browser profile on a Rope Burn-approved host. 
 
 The [hosted dry-run implementation](../../automation/somarts-dry-run/README.md) accepts approval for a designated dummy ticket and fills an offline form fixture. A live Notion sandbox approval triggered it successfully on Cloudflare. It has no live form destination or submission capability. Production approval remains a separate rollout.
 
+The [production worker](../../automation/somarts-dry-run/production/README.md) has a separate deployment and a Notion connection limited to Invoices. It checks the approver, cutover date, current approval, structured payee and address details, original attachment, and prior requests. Submitted tickets and specifically excluded historical references fail before any form open. The worker records the submission attempt durably before clicking Submit, so a reboot or repeated webhook cannot repeat the click.
+
 ## Annual W-9
 
 - For the pilot payee, seed the current fiscal-year W-9 record and current contract status as on file, based on project lead confirmation. Leave unknown upload dates blank. For requests in that fiscal year under the current agreement, upload the invoice and leave the W-9 and contract fields blank. Future-year policy questions apply when a new fiscal year begins.
