@@ -22,7 +22,7 @@ The supplied PDF is a filled example of the Model C form. It provides form label
 | --- | --- |
 | Finance reviews the draft and the project lead or a designated backup submits it in a signed-in browser | The request starts a vendor payment and requires an authenticated file upload. Test form mapping and confirmation capture before the first payment. |
 | Link payees to the People directory | A person can teach, make art, or hold other roles across programs. Finance can link to the People record from the Payees database and limit access to invoices and payment details. During setup, look for an existing directory to extend. |
-| Start with manual intake if Custom Agents are unavailable | The workspace connection did not have access to the agent tool during design. Keep the queue and submission workflow available while testing agent eligibility and scoped attachment intake. |
+| Start with manual intake while testing Custom Agent attachment handling | The upgraded workspace can access Custom Agents. Establish a scoped invoice source and test a synthetic attachment before enabling unattended intake. |
 | Keep tax documents with SOMArts or in restricted finance storage | The W-9 contains taxpayer information. Confirm ownership, access, secure intake, and retention before moving the existing file. |
 | Send errors through a monitor independent of the agent | An agent may be unable to report its own outage. Start with a daily health check, a two-hour grace window, and escalation after one business day without acknowledgement. Verify both delivery and acknowledgement in the pilot. |
 | Require confirmation before recording submission or payment | Retries after an uncertain response can create duplicate payment requests. Verify how to locate the SOMArts response copy and Bill.com payment status. |
@@ -35,6 +35,6 @@ The supplied PDF is a filled example of the Model C form. It provides form label
 | Project lead and finance chair | Confirm any grant or restricted funding before coding the request. |
 | Project lead and finance chair | Choose organization-owned document storage if Rope Burn needs to retain a W-9. Confirm named finance access and retention before moving the local copy. |
 | SOMArts | For future fiscal years, confirm which date controls near the cutoff, whether an unchanged prior W-9 can be reuploaded, and whether direct secure upload is available. |
-| Workspace owner | The shared Notion workspace reached its free block limit before database creation. Notion requires a plan that permits new blocks to create the directory and Finance page. Confirm an eligible plan and a scoped invoice source when enabling Custom Agent intake. |
+| Workspace owner | The workspace upgrade enabled database creation and Custom Agent access. Confirm the scoped invoice source and test attachment handling before enabling the agent. |
 
 Use a synthetic invoice first. If the illustrator's actual invoices use an unusual format, finance can provide a redacted sample through the restricted intake path.
