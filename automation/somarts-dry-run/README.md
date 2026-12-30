@@ -13,6 +13,8 @@ npm run build
 
 GitHub Actions runs the same dummy approval through a hosted Chromium browser on changes to this folder. The test verifies invoice fields, the precise PDF attachment, the response-copy selection, and that other tickets and statuses are ignored. It does not use the live Notion connection or the SOMArts form.
 
+The live sandbox test also passed. Changing the designated Notion dummy ticket from `Needs review` to `Approved` sent a webhook to the deployed Cloudflare Worker. Cloudflare logged that the browser dry run completed without submitting a form.
+
 ## Connect the isolated Notion test
 
 1. Use a Rope Burn-controlled Cloudflare account with Browser Run. Deploy `ropeburn-somarts-dry-run` from this directory. Store `NOTION_WEBHOOK_TOKEN` and `TEST_TICKET_ID` as Worker secrets outside the repository. The ID must be the only row in the isolated dummy test database, in `Needs review`.

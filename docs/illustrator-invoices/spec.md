@@ -74,7 +74,7 @@ Set an Invoices database automation to send a webhook when Status becomes `Appro
 
 Run the form steps in a dedicated browser profile on a Rope Burn-approved host. A finance operator signs in to the shared Google account in that browser. Use the reviewed address and other approved fields, upload the original invoice, and save the confirmed receipt on the ticket. A lost login stops the run before submission and records `Submission blocked` for the existing email rule. An uncertain result after Submit requires receipt reconciliation. Validate the complete path on a private test form with a dummy PDF before connecting the production approval trigger. [Playwright persistent browser contexts](https://playwright.dev/docs/api/class-browsertype#browser-type-launch-persistent-context).
 
-The [hosted dry-run implementation](../../automation/somarts-dry-run/README.md) accepts approval for a designated dummy ticket and fills an offline form fixture. It has no live form destination or submission capability. Production approval remains a separate rollout.
+The [hosted dry-run implementation](../../automation/somarts-dry-run/README.md) accepts approval for a designated dummy ticket and fills an offline form fixture. A live Notion sandbox approval triggered it successfully on Cloudflare. It has no live form destination or submission capability. Production approval remains a separate rollout.
 
 ## Annual W-9
 
