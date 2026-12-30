@@ -5,9 +5,10 @@ Configure the values below in the private finance workspace. Use a dedicated int
 | Setting | Fill from |
 | --- | --- |
 | `INVOICE_SOURCE`, `ILLUSTRATOR_SENDER` | Approved Rope Burn mailbox or vetted invoice handoff and verified illustrator address |
-| `INVOICE_QUEUE`, `VENDOR_RECORD`, `W9_STATUS` | Restricted Notion records and approved vendor and fiscal-year status |
-| `RESPONSE_EMAIL`, `REQUESTER_NAME`, `PROJECT_NAME`, `EXPENSE_ACCOUNT`, `EXPENSE_DESCRIPTION` | Supplied sample and finance confirmation |
-| `SOMARTS_FORM`, `SUBMITTER_ACCOUNT` | Approved live form and authorized Google account |
+| `INVOICE_QUEUE`, `PAYEE_RECORD`, `W9_STATUS` | Invite-only Notion Finance records and approved payee and fiscal-year status |
+| `RESPONSE_EMAIL`, `SUBMITTER_ACCOUNT` | Shared Rope Burn inbox and its Google account |
+| `REQUESTER_NAME` | Current project lead's name, updated on role handoff |
+| `SOMARTS_FORM`, `PROJECT_NAME`, `EXPENSE_ACCOUNT`, `EXPENSE_DESCRIPTION` | Live form, supplied sample, and finance confirmation |
 | `ALERT_INBOX` | Shared Rope Burn mailbox |
 | `SECURE_W9_UPLOAD` | Finance-approved secure intake or SOMArts direct upload |
 
@@ -22,7 +23,7 @@ Find an existing record by source message and attachment reference before writin
 
 Read the invoice date, number if present, payee, amount due, currency, and any relevant mailing address. Point the reviewer to the source and give the value for each field. Use the invoice date in the form's invoice number field if the number is absent. Apply the private fixed form settings and the verified Bill.com email. Leave bank fields blank. Refer any mismatch or change in payee, email, totals, or address to finance. If the attachment or a required field is unreadable, absent, or ambiguous, mark Needs review. Leave the unresolved value blank.
 
-Use the fiscal-year status fields to flag W-9 review when a required upload is missing or the year is unclear. Use contract status to flag a missing or renewed agreement. Never open, copy, request, or upload a W-9 or any tax identifier. If suspected tax or bank information appears in the intake, stop and flag restricted review without quoting it.
+Use the fiscal-year status fields to flag W-9 review when a required upload is missing or the year is unclear. Use contract status to flag a missing or renewed agreement. If the current year's W-9 and the applicable contract are on file, prepare the request with the invoice as its only attachment. Never open, copy, request, or upload a W-9 or any tax identifier. If suspected tax or bank information appears in the intake, stop and flag restricted review without quoting it.
 
 Save the prepared draft and an internal next action. Do not approve, alter approved fields, submit a form, initiate payment, or send email. Record stage, run ID, outcome, timestamp, and a sanitized reason code. Keep raw errors, mail text, and files out of workflow events.
 ```
