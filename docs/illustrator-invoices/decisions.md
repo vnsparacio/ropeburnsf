@@ -8,11 +8,12 @@
 | Start with the illustrator's invoices received in the Rope Burn inbox | Project request. The configured sender and mailbox addresses are private workflow settings. |
 | Use the shared Rope Burn Google account for submissions and responses, and use the current project lead's name | Project lead confirmation. Use the incumbent's name now. Update the name and authorized access when the role changes. |
 | Request direct vendor payment through SOMArts and include the original invoice | Project request and the sample form's selected `Pay an Invoice` option. The form calls for a single request per payment. |
+| An authorized `Approved` update in Notion authorizes automatic form submission | Project lead confirmation. The runner fills the form, uploads the original invoice, submits the reviewed version once, and captures the receipt. |
 | Use the verified Bill.com email for all payees and leave bank fields blank | Project request. The form supports inviting the payee by email. |
 | Seed the illustrator as a returning payee and mark the current W-9 and contract on file | Project lead confirmation. Use the same verified email for invoice intake and Bill.com. The mailing address is unchanged and on file with SOMArts. Store the concrete payee name and email in private finance settings. The current fiscal-year request needs the original invoice. The existing W-9 copy is on the project lead's computer. |
 | Place People and Finance in the shared Rope Burn workspace | Project lead confirmation. Limit the Finance page to the current project lead and finance chair using their individual accounts. Set General access to `Only people invited` and check inherited access before seeding the payee. |
 | Track W-9 uploads by vendor and a July 1–June 30 fiscal year | The sample says one W-9 upload per payee per year. The fiscal dates come from the project request. |
-| Email failures to the shared Rope Burn inbox | Project request. The project lead and finance chair are the intended operators. |
+| Email failures to the shared Rope Burn inbox | Project request. Include the private invoice link, failed stage, and a concrete next action so the project lead or finance chair can resolve it. |
 
 The supplied PDF is a filled example of the Model C form. It provides form labels, defaults, and instructions for a future submitter.
 
@@ -20,7 +21,7 @@ The supplied PDF is a filled example of the Model C form. It provides form label
 
 | Choice | Reason and test |
 | --- | --- |
-| Finance reviews the draft and the project lead or a designated backup submits it in a signed-in browser | The request starts a vendor payment and requires an authenticated file upload. Test form mapping and confirmation capture before the first payment. |
+| Use an authenticated runner for the approved form | Test its Google authorization, file upload, duplicate handling, and confirmation capture before enabling the status trigger. Preserve the existing review approval on a one-invoice pilot. |
 | Link payees to the People directory | A person can teach, make art, or hold other roles across programs. Finance can link to the People record from the Payees database and limit access to invoices and payment details. During setup, look for an existing directory to extend. |
 | Start with manual intake while testing Custom Agent attachment handling | The upgraded workspace can access Custom Agents. Establish a scoped invoice source and test a synthetic attachment before enabling unattended intake. |
 | Keep tax documents with SOMArts or in restricted finance storage | The W-9 contains taxpayer information. Confirm ownership, access, secure intake, and retention before moving the existing file. |
@@ -31,10 +32,16 @@ The supplied PDF is a filled example of the Model C form. It provides form label
 
 | Owner | Questions |
 | --- | --- |
-| Project lead and finance chair | Who handles review, submission, or the shared inbox when the project lead is away? |
+| Project lead and finance chair | Who can approve tickets or own the shared failure inbox when the project lead is away? |
 | Project lead and finance chair | Confirm any grant or restricted funding before coding the request. |
 | Project lead and finance chair | Choose organization-owned document storage if Rope Burn needs to retain a W-9. Confirm named finance access and retention before moving the local copy. |
 | SOMArts | For future fiscal years, confirm which date controls near the cutoff, whether an unchanged prior W-9 can be reuploaded, and whether direct secure upload is available. |
-| Workspace owner | The workspace upgrade enabled database creation and Custom Agent access. Confirm the scoped invoice source and test attachment handling before enabling the agent. |
+| Workspace owner | The workspace upgrade enabled database creation and Custom Agent access. Validate the scoped invoice source, authenticated submission runner, and failure notifier before enabling unattended intake and submission. |
 
 Use a synthetic invoice first. If the illustrator's actual invoices use an unusual format, finance can provide a redacted sample through the restricted intake path.
+
+## Pilot findings
+
+- The intake agent read the original invoice attachment and saved a review draft in Notion.
+- The approved submission pilot stopped during the receipt check. The agent found an earlier receipt with the same invoice identifier and conflicting details. That session also lacked an authenticated interactive browser for the form. The ticket remains blocked pending reconciliation.
+- The one-time failure alert was sent to the shared inbox. A separate Invoices email automation requires its own Gmail sender authorization. Approval-triggered submission requires a verified authenticated runner.

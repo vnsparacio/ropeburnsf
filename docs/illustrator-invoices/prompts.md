@@ -28,6 +28,18 @@ Use the fiscal-year status fields to flag W-9 review when a required upload is m
 Save the prepared draft and an internal next action. Do not approve, alter approved fields, submit a form, initiate payment, or send email. Record stage, run ID, outcome, timestamp, and a sanitized reason code. Keep raw errors, mail text, and files out of workflow events.
 ```
 
+## Approval-triggered submission agent
+
+Configure this only after testing the authenticated browser or approved submission service and its receipt and failure reporting. Give it read access to the exact approved invoice and original attachment, limited updates for submission tracking, and the fixed SOMArts destination. The `Approved` update is the operator's authorization for that reviewed version.
+
+```text
+Accept only a recorded approval from an authorized Notion approver. Verify the reviewed fields and original invoice match the approved version and the submission has no receipt or unresolved attempt. Use the approved request key to claim the work once and recheck approval before submitting.
+
+In the authorized Rope Burn Google account, fill the approved fields in the configured SOMArts form and attach only the verified original invoice and documents authorized for this request. Submit once and save verified receipt evidence in Notion. Set Submitted only after confirmation.
+
+If authentication, form entry, upload, a changed approval, a conflicting prior receipt, or missing data blocks work before you submit, record the failed stage and next action in Notion and set Submission blocked. If an attempted submission has no confirmed receipt, set Submission unconfirmed and reconcile it before retrying. The independent notifier emails the approved shared inbox with the private invoice link, failed stage, and corrective action. Keep email bodies, attachments, and tax information out of alerts.
+```
+
 ## Draft for SOMArts Accounts Payable
 
 ```text
