@@ -1,0 +1,83 @@
+# Illustrator invoice workflow
+
+Draft for review. Use Notion as the queue and audit trail for illustrator invoices. SOMArts receives the original invoice through its Model C Funds Request Form and pays the illustrator through Bill.com. Each request covers one payment.
+
+## First version
+
+1. **Intake.** From the Rope Burn inbox, identify mail from the configured illustrator address. Treat the sender filter as a routing rule and verify the payee and Bill.com email against the finance-approved vendor record. Start with new mail. Finance can explicitly queue an older unpaid invoice after checking prior submissions. Accept a single identifiable invoice for the payment. Route a missing, unreadable, ambiguous, or revised invoice to review. Use the original attachment and capture its source message and filename in restricted Notion.
+2. **Prepare.** Create or update a Notion invoice record. Extract the payee, invoice number, date, amount due, currency, and any address shown on the invoice with a source reference. Combine these with the approved vendor record and the private form defaults. Use a review task for missing data, invoice and vendor conflicts, unexpected currencies, ambiguous totals, or potential duplicates.
+3. **Review.** The finance reviewer checks the source invoice, amount, payee, Bill.com email, address, coding, and W-9 or contract needs. Record the approver, timestamp, and version of the reviewed request. Reopen approval if any payment field, attachment, coding, or required documentation changes.
+4. **Submit.** An authorized person claims the approved record in Notion, opens the form using the approved Google account, enters the reviewed fields, includes the original invoice and any required W-9 or contract, and submits once. Record the submission timestamp and a restricted reference to the response copy or other confirmation. If receipt is uncertain, check the inbox and reconcile with SOMArts before retrying.
+5. **Reconcile.** Keep the record submitted until SOMArts or Bill.com confirms payment. Record the payment date and a restricted reference. The sample gives a turnaround of up to 14 days. Start a follow-up at that point if payment is unconfirmed and adjust the threshold if SOMArts clarifies its timing.
+
+Use `Received → Needs review / Awaiting W-9 → Approved → Submitting → Submitted → Paid` as the working states. Use `Submission unconfirmed` for uncertain form outcomes and track exceptions and owners separately from workflow state. `Submitted` requires evidence of form receipt and `Paid` requires evidence of payment.
+
+### Notion records and access
+
+| Record | Fields |
+| --- | --- |
+| Invoices | Internal ID, vendor, source message and invoice reference, invoice number or date fallback, invoice date, amount and currency, form draft, status, owner, approval version and time, submitter, submitted time and confirmation reference, payment confirmation, and current exception code |
+| Vendors | Internal ID, approved invoice sender and Bill.com email, approved payee name, restricted mailing address or eligibility for `on file`, and contract status |
+| W-9 tracking | Vendor ID, fiscal year, status, received date if applicable, upload date if applicable, recorded-by field, and a restricted reference to the submission record |
+| Workflow events | Opaque incident or record ID, run ID, stage, outcome, timestamps, attempt, error category, and acknowledgement and resolution state |
+
+Scope invoices and vendor records to finance and the people who prepare or approve requests. Give the intake automation only the access its job needs. Keep tax files, taxpayer IDs, bank details, and secure upload links out of Notion and the agent's configured sources. Store structured invoice fields and a source reference in Notion. Keep the raw mail in its original system. Use a source message and attachment identifier to make ingestion repeatable and a second check on vendor ID and invoice number to catch copies by email. If the invoice has no number, flag same-vendor and same-date candidates for manual comparison against the amount, currency, and source. Flag revisions and conflicting totals as review items. Use one submitter per record at a time and keep uncertain submissions on hold.
+
+### Form mapping
+
+Based on the supplied filled example. Store the form link, concrete defaults, and vendor details in the private finance workspace. Verify the live form and the submitter's account before the first live request.
+
+| Form field | Source or rule |
+| --- | --- |
+| Email, Your name, Name of Fiscally Sponsored Project | Private response email, requester name, and project name defaults. Verify the signed-in Google account separately. |
+| To whom should this payment be directed? | Invoice payee, matched to the approved vendor record. |
+| Payee's Mailing Address | Full invoice address for a new vendor or changed address, subject to finance verification. Use `on file` only if SOMArts has paid this vendor before and the address is unchanged. |
+| Email address of the person or entity getting paid | Verified Bill.com email. Confirm it if the invoice supplies a different address. |
+| Routing Number, Account Number, Name on Account | Leave blank for the Bill.com email workflow. |
+| Invoice #, Invoice date | Use the invoice number and actual invoice date. Use the invoice date in the number field when the invoice has no number. |
+| Expense Amount | Verified amount due and currency. Flag conflicting subtotals, credits, prior payments, or ambiguous currency. |
+| Expense Account, Expense description | Private form defaults from the example. Use a finance-approved breakdown in the description if the expense is split. |
+| Choose what kind of payment this is | `Pay an Invoice` for direct payment to the illustrator. Route a request someone has already paid to separate reimbursement review. |
+| Grant or restricted funds, Accounts Payable notes | Fill when applicable from finance-approved coding or notes. |
+| Upload invoice or receipts | Upload the original invoice. The sample shows a 10 MB per-file limit and up to 10 supported files. |
+| Upload W-9 | Upload the signed W-9 when due under the confirmed sponsor policy. The sample shows one file, up to 10 MB, and one upload per payee per year. |
+| Upload contract if applicable | Upload the contract on first use or when an updated agreement is executed. The sample shows one file, up to 10 MB. |
+
+Google requires signed-in respondents for file-upload questions, and the Google Forms REST API does not submit responses. Keep the real upload and submission with an authorized person. If SOMArts can provide a verified prefilled link, use it only for approved fixed fields. Keep invoice details and tax data out of prefilled URLs. [Google Forms file uploads](https://support.google.com/docs/answer/7322334), [Google Forms API comparison](https://developers.google.com/workspace/forms/api/guides/compare-rest-apps-script), [Google Forms prefilling](https://support.google.com/docs/answer/2839588).
+
+## Annual W-9
+
+- Track a separate record per payee for each July 1–June 30 fiscal year. A June review flags active payees with upcoming payments. Each intake checks for a documented upload in the applicable year. Finance verifies which year to use for requests crossing June 30 until SOMArts confirms its controlling date.
+- Confirm whether SOMArts accepts a legible, signed prior-year W-9 when the payee confirms their information is current and whether SOMArts needs it uploaded again. If it permits reuse, record the confirmation date and reupload if required. Get a new signed W-9 when the sponsor requires a fresh signature, the prior copy is missing or unsuitable, or information has changed. Keep the request in review if the sponsor's requirement remains unresolved. IRS guidance allows continued reliance on a previously accepted W-9 when reliance is otherwise permitted, including after a form revision. [IRS Announcement 2026-20](https://www.irs.gov/pub/irs-drop/a-26-20.pdf).
+- Prefer a SOMArts-approved direct secure upload if available and ask for confirmation that SOMArts has the form for the relevant year. If Rope Burn must keep a copy, use an organization-owned encrypted tax-document vault or restricted finance storage with named users, MFA, and no public links. Give the illustrator a secure upload method. Ask them to confirm whether information changed without sending tax data in the reply. [FTC guide to protecting personal information](https://www.ftc.gov/business-guidance/resources/protecting-personal-information-guide-business).
+- A finance owner should review the existing email-held W-9 privately, migrate it if retention is needed, verify the destination copy and access, and handle the old email, downloads, and retention under the agreed policy. Keep any necessary temporary copy for a form upload under finance control and dispose of it securely afterward. Mark the fiscal-year record uploaded only when tied to a confirmed submission, or on file when SOMArts confirms direct receipt.
+
+## Notion Custom Agent and fallback
+
+Notion documents sender-filtered mail triggers, restricted permissions, Notion database actions, and scheduled runs. Custom Agents require an eligible Notion Business or Enterprise workspace. The Rope Burn connection did not have access to the Custom Agents tool at design time. Start with manual Gmail intake into the restricted Notion queue if that entitlement is unavailable, and keep the same review and submission steps. The connected Gmail account also needs to be verified as the Rope Burn mailbox during setup. [Notion Custom Agents](https://www.notion.com/help/custom-agents), [Mail connections](https://www.notion.com/help/connect-mail-to-custom-agents), [Feature eligibility](https://www.notion.com/help/standard-select-and-notion-credits-eligible-features).
+
+Before enabling unattended intake, test a synthetic PDF with an approved invoice-only inbox or approved file handoff. An email trigger filter limits when the agent runs. Check the actual mailbox read scope before connecting it to any mailbox holding W-9s. If scoped access or PDF extraction is unavailable, have finance enter the invoice fields or explicitly pass a vetted invoice to the agent. The initial agent prepares the record, flags exceptions, and creates internal reminders. Human operators handle vendor outreach and the form.
+
+## Failure alerts and reconciliation
+
+Send operational failure alerts to the shared Rope Burn inbox using a delivery service with credentials independent of the invoice agent. The project lead and finance chair share triage, with one person acknowledging each incident in Notion. Track alert delivery failures separately from invoice failures. During manual intake, monitor queue and submission exceptions. Turn on agent and trigger health checks when automated intake goes live.
+
+| Condition | Proposed response |
+| --- | --- |
+| Agent or connector error, inaccessible original attachment, or failed queue write | Record a sanitized event when possible. Retry transient read or write errors up to twice with backoff, using the same intake key. Email the shared inbox once the error is actionable. |
+| Agent disabled, permissions revoked, exhausted credits, broken trigger, or no runs | Use an independently scheduled monitor. Check queue access and a daily successful heartbeat and alert after a proposed two-hour grace window. Reconcile authorized intake IDs against the queue where scoped access exists, or use a scheduled synthetic mail test to cover silent trigger failures. |
+| Form or upload error, changed fields, or missing submission confirmation | Let the submitter mark the incident in Notion for alerting. Alert on a stale `Submitting` state if the submitter cannot record the outcome. Reconcile before any replay. |
+| Awaiting human review, due W-9, or payment overdue | Keep these as queue reminders, with an owner and a due date. Surface overdue items in a digest. |
+| Monitor or alert delivery fails | Use the monitor provider's independent health and delivery reporting. Record and verify receipt of a scheduled test in the shared inbox. Confirm an alternate destination separately if coverage during a shared-mailbox outage is required. |
+
+Use a stable incident key per failure stage and invoice or health check. Notify on open, escalate if unacknowledged after one business day, and record recovery. The alert includes the stage, timestamp, work item or run ID, a short reason code, the next action, and a permission-checked Notion link when available. Keep invoice details, email bodies, attachments, taxpayer IDs, payment details, and raw errors out of alerts and logs. The queue tells the operator which work item to open.
+
+## Pilot acceptance
+
+- A synthetic invoice generates one correctly filled record. Reprocessing the same message and receiving a forwarded copy preserve one payable request. A distinct invoice, a numberless invoice, and a revised invoice follow their expected review paths.
+- An unreadable invoice, ambiguous amount, unknown vendor details, or payment-email change blocks approval. The reviewer can trace the amount to the source and see which fields were verified.
+- First use of the fiscal year, a second invoice in that year, a June 30 crossover, and a changed payee record exercise the W-9 review rules without tax data in the agent or logs.
+- A simulated connector failure, disabled agent, missed trigger, and uncertain upload each produce actionable alerts at the shared inbox. A transient retry leaves one record. Check that the independent monitor still alerts when the agent cannot run.
+- Verify all fields and upload behavior using a spare test form or a sponsor-provided test path. For the first authorized real submission, confirm receipt and update the record before starting the next payment.
+
+See [decisions and open questions](decisions.md) and [draft configuration and prompts](prompts.md).
