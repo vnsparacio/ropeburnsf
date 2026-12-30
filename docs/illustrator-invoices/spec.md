@@ -2,7 +2,11 @@
 
 Draft for review. Use Notion as the queue and audit trail for illustrator invoices. SOMArts receives the original invoice through its Model C Funds Request Form and pays the illustrator through Bill.com. Each request covers one payment.
 
-## First version
+## Current operation
+
+The pilot verified manual invoice intake and a prompted submission in the personal Notion Agent browser. Setting the ticket to `Approved` records authorization. Start the submission run manually until the approval-triggered runner is configured and verified. See [Run a prompted submission](#run-a-prompted-submission).
+
+## Target workflow
 
 1. **Intake.** From the Rope Burn inbox, identify mail from the configured illustrator address. Treat the sender filter as a routing rule and verify the payee and Bill.com email against the finance-approved vendor record. Start with new mail. Finance can explicitly queue an older unpaid invoice after checking prior submissions. Accept a single identifiable invoice for the payment. Route a missing, unreadable, ambiguous, or revised invoice to review. Use the original attachment and capture its source message and filename in restricted Notion.
 2. **Prepare.** Create or update a Notion invoice record. Extract the payee, invoice number, date, amount due, currency, and the full payee mailing address printed on the invoice. Record where the address appears in the source PDF. Combine these with the approved vendor record and the private form defaults. Use a review task for missing data, invoice and vendor conflicts, unexpected currencies, ambiguous totals, or potential duplicates.
@@ -55,6 +59,12 @@ Google requires signed-in respondents for file-upload questions, and the Google 
 - If a distinct invoice shares an identifier, use a separate SOMArts invoice number. First check the same payee's existing Notion drafts and SOMArts receipts. Compare the source message, actual invoice and billing period, description, and amount to identify resends or revisions. A replay of the same payment reuses its existing record and reference. If two invoices are distinct, assign the lowest available numeric suffix starting at `-2`, reserve it for this invoice, and record the original-to-SOMArts mapping and reason in Review notes. Keep the original ID and PDF unchanged. If the comparison or availability is uncertain, route the ticket to finance review.
 - If receipt is uncertain after a submit attempt, record `Submission unconfirmed` and alert the shared inbox. Check the response copy or confirm with SOMArts before retrying. If the process stops before submit, record `Submission blocked` and preserve the approval history. Return the ticket for a new approval if the reviewed payment details or documents change. A documented suffix for a distinctly verified invoice preserves the approval for the same charge.
 - The published intake agent can read the shared inbox and write review drafts. Notion documents database status triggers for Custom Agents and interactive form filling in the personal Notion Agent browser. Prove the approval-triggered runner can authenticate, upload a PDF, submit once, and save the receipt before enabling unattended submission. [Notion Custom Agent triggers](https://www.notion.com/help/custom-agents#configure-triggers-schedules), [Notion Agent browser](https://www.notion.com/help/turn-on-web-browser-for-notion-agent).
+
+### Run a prompted submission
+
+1. Open the reviewed invoice in private Finance. Use the personal Notion Agent with Web Browser enabled and the approved ticket as context. Confirm that the approval and attachment match the current request and check for an existing receipt before continuing.
+2. If prompted, sign in to the shared Google account in the browser's secure sign-in prompt and complete Google verification. The Gmail connection for intake and alerts has separate authorization. If the browser cannot complete the required sign-in method, record the blocker on the ticket and preserve the approval.
+3. Use the [submission prompt](prompts.md#approval-triggered-submission-agent) to submit the reviewed invoice once. Capture the SOMArts confirmation and verify the matching response copy in the shared inbox. The pilot form sent the copy automatically. Save the receipt link and submission date in Notion. Reconcile any uncertain result before retrying.
 
 ## Annual W-9
 

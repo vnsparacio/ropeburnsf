@@ -32,6 +32,8 @@ Save the prepared draft and an internal next action. Do not approve, alter appro
 
 Configure this only after testing the authenticated browser or approved submission service and its receipt and failure reporting. Give it read access to the exact approved invoice and original attachment, limited updates for submission tracking, and the fixed SOMArts destination. The `Approved` update is the operator's authorization for that reviewed version.
 
+For a prompted pilot, give the personal Notion Agent the exact approved ticket as context and enable Web Browser. If Google asks for authentication, pause for the operator to use the secure sign-in prompt and complete any device verification. Keep credentials and verification details in Google's sign-in flow.
+
 ```text
 Accept only a recorded approval from an authorized Notion approver. Verify the reviewed fields and original invoice match the approved version and the submission has no receipt or unresolved attempt. Use the approved request key to claim the work once and recheck approval before submitting.
 
