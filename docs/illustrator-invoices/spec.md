@@ -66,6 +66,12 @@ Google requires signed-in respondents for file-upload questions, and the Google 
 2. If prompted, sign in to the shared Google account in the browser's secure sign-in prompt and complete Google verification. The Gmail connection for intake and alerts has separate authorization. If the browser cannot complete the required sign-in method, record the blocker on the ticket and preserve the approval.
 3. Use the [submission prompt](prompts.md#approval-triggered-submission-agent) to submit the reviewed invoice once. Capture the SOMArts confirmation and verify the matching response copy in the shared inbox. The pilot form sent the copy automatically. Save the receipt link and submission date in Notion. Reconcile any uncertain result before retrying.
 
+### Proposed approval trigger
+
+Set an Invoices database automation to send a webhook when Status becomes `Approved`. Send the ticket identity to an authenticated submission service. The service reads the private ticket through its scoped Notion connection, verifies the recorded approval and original invoice, and claims that approved version once. A private worker without an inbound URL can periodically check the approved queue. [Notion webhook actions](https://www.notion.com/help/webhook-actions), [Notion data source queries](https://developers.notion.com/reference/query-a-data-source).
+
+Run the form steps in a dedicated browser profile on a Rope Burn-approved host. A finance operator signs in to the shared Google account in that browser. Use the reviewed address and other approved fields, upload the original invoice, and save the confirmed receipt on the ticket. A lost login stops the run before submission and records `Submission blocked` for the existing email rule. An uncertain result after Submit requires receipt reconciliation. Validate the complete path on a private test form with a dummy PDF before connecting the production approval trigger. [Playwright persistent browser contexts](https://playwright.dev/docs/api/class-browsertype#browser-type-launch-persistent-context).
+
 ## Annual W-9
 
 - For the pilot payee, seed the current fiscal-year W-9 record and current contract status as on file, based on project lead confirmation. Leave unknown upload dates blank. For requests in that fiscal year under the current agreement, upload the invoice and leave the W-9 and contract fields blank. Future-year policy questions apply when a new fiscal year begins.
