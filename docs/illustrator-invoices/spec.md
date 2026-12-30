@@ -4,7 +4,9 @@ Draft for review. Use Notion as the queue and audit trail for illustrator invoic
 
 ## Current operation
 
-The pilot verified manual invoice intake and a prompted submission in the personal Notion Agent browser. Setting the ticket to `Approved` records authorization. Start the submission run manually until the approval-triggered runner is configured and verified. See [Run a prompted submission](#run-a-prompted-submission).
+The published Notion intake agent runs when the shared Gmail account receives a message from the verified illustrator address. It checks that message and any likely invoice attachment, skips unrelated mail, and checks for duplicates before preparing a `Needs review` draft. The first automatic run still needs verification. See [Check intake and recover a missed invoice](#check-intake-and-recover-a-missed-invoice).
+
+The project lead reviews the draft and sets the ticket to `Approved` to record authorization. Start the submission run manually until the approval-triggered runner is configured and verified. See [Run a prompted submission](#run-a-prompted-submission).
 
 ## Target workflow
 
@@ -82,11 +84,15 @@ The [hosted dry-run implementation](../../automation/somarts-dry-run/README.md) 
 - Prefer a SOMArts-approved direct secure upload for future forms if available and ask for confirmation that SOMArts has the form for the relevant year. If Rope Burn needs a copy, use an organization-owned encrypted document vault with named finance users, MFA, and no public links. A dedicated vault in an organization-managed password manager that supports files is one option. Use Notion to track the year, status, and evidence of receipt. Give the illustrator a sponsor-approved or finance-approved secure upload method. [FTC guide to protecting personal information](https://www.ftc.gov/business-guidance/resources/protecting-personal-information-guide-business), [1Password organizational vaults](https://support.1password.com/create-share-vaults-teams/), [1Password document storage](https://support.1password.com/files/).
 - The project lead holds the existing W-9 on a computer. If Rope Burn needs to retain it, have a finance owner copy it directly to the approved vault, verify the file opens and access works for the named owners, and then handle the local copy and any duplicates under the agreed retention policy. Record the custodian and the current-year status in Notion. For new uploads, retain the confirmation reference when available. Keep any temporary copy for a form upload under finance control.
 
-## Notion Custom Agent and fallback
+## Check intake and recover a missed invoice
 
-Notion documents sender-filtered mail triggers, restricted permissions, Notion database actions, and scheduled runs. The Rope Burn workspace passed the Custom Agent access check after its upgrade. Start with manual Gmail intake into the restricted Notion queue while testing automated intake. Verify that the mail connection uses the Rope Burn mailbox or a vetted handoff. Decide explicitly what access an agent should receive before connecting it to Finance. [Notion Custom Agents](https://www.notion.com/help/custom-agents), [Mail connections](https://www.notion.com/help/connect-mail-to-custom-agents), [Feature eligibility](https://www.notion.com/help/standard-select-and-notion-credits-eligible-features).
+In **Rope Burn Invoice Intake → Settings → Triggers**, verify that **Mail → New email received** is on for the shared account and the **From → Is** filter matches the verified address in private Finance. The filter controls when the agent starts. The Mail connection controls mailbox access. [Notion Mail triggers and permissions](https://www.notion.com/help/connect-mail-to-custom-agents).
 
-The first manual intake run read an actual invoice attachment, checked for duplicates, and created a review draft. Before enabling unattended intake, test a synthetic PDF with an approved invoice-only inbox or approved file handoff. An email trigger filter limits when the agent runs. Check the actual mailbox read scope before connecting it to any mailbox holding W-9s. If scoped access or PDF extraction is unavailable, have finance enter the invoice fields or explicitly pass a vetted invoice to the agent. The intake agent prepares the record and flags exceptions. Keep approval, form submission, and failure email separately permissioned.
+The illustrator usually bills at calendar quarter end. Delivery starts the run, so early and late invoices follow the same path. Each matching email can consume credits, including ordinary correspondence. Other senders and quiet periods generate zero runs through this trigger. There is no scheduled inbox scan. [Notion credit usage](https://www.notion.com/help/buy-and-track-notion-credits-for-custom-agents).
+
+1. When the next matching email arrives, check **Run history** for the mail event. For an invoice, match the source message to one ticket in **Invoices**. For unrelated mail, expect the agent to stop before opening the queue.
+2. If an expected draft is missing, confirm delivery and the exact sender. Check the trigger, Mail connection, available credits and run errors. Review the original PDF if extraction failed and leave unresolved fields blank for finance.
+3. For a missed or historical invoice, check the queue and prior submissions first. If still unprocessed, use the [manual fallback](prompts.md#invoice-intake-agent) with a date range covering the message. Reuse a matching draft and flag revisions for review.
 
 ## Failure alerts and reconciliation
 
@@ -95,7 +101,7 @@ Send operational failure alerts to the shared Rope Burn inbox using a delivery s
 | Condition | Proposed response |
 | --- | --- |
 | Agent or connector error, inaccessible original attachment, or failed queue write | Record a sanitized event when possible. Retry transient read or write errors up to twice with backoff, using the same intake key. Email the shared inbox once the error is actionable. |
-| Agent disabled, permissions revoked, exhausted credits, broken trigger, or no runs | Use an independently scheduled monitor. Check queue access and a daily successful heartbeat and alert after a proposed two-hour grace window. Reconcile authorized intake IDs against the queue where scoped access exists, or use a scheduled synthetic mail test to cover silent trigger failures. |
+| Agent disabled, permissions revoked, exhausted credits, or a matching message without a run | Check connector and queue access independently. Compare confirmed matching deliveries with run history. Quiet periods are normal between invoices. |
 | Form or upload error, Google authentication lapse, changed fields, or missing submission confirmation | Record the failed stage, invoice link, and next action in Notion and email the shared inbox. Alert on a stale `Approved` or `Submitting` state if the runner cannot record the outcome. Reconcile any uncertain result before a retry. |
 | Awaiting human review, due W-9, or payment overdue | Keep these as queue reminders, with an owner and a due date. Surface overdue items in a digest. |
 | Monitor or alert delivery fails | Use the monitor provider's independent health and delivery reporting. Record and verify receipt of a scheduled test in the shared inbox. Confirm an alternate destination separately if coverage during a shared-mailbox outage is required. |
@@ -104,7 +110,8 @@ Use a stable incident key per failure stage and invoice or health check. Notify 
 
 ## Pilot acceptance
 
-- A synthetic invoice generates one correctly filled record. Reprocessing the same message and receiving a forwarded copy preserve one payable request. A distinct invoice, a numberless invoice, and a revised invoice follow their expected review paths.
+- Verify that mail from another address produces no intake run. An unrelated message from the configured sender should produce one run and no ticket.
+- A synthetic invoice from the configured sender generates one correctly filled record. Reprocessing the same message or receiving a resend preserves one payable request. A distinct invoice, a numberless invoice, and a revised invoice follow their expected review paths.
 - An unreadable invoice, ambiguous amount, unknown vendor details, or payment-email change blocks approval. The reviewer can trace the amount to the source and see which fields were verified.
 - The returning pilot payee's recorded W-9 and contract let a current-year draft proceed with the invoice attachment. A new fiscal year, a June 30 crossover, and a changed payee record exercise the W-9 review rules without tax data in the agent or logs.
 - A simulated connector failure, disabled agent, missed trigger, and uncertain upload each produce actionable alerts at the shared inbox. A transient retry leaves one record. Check that the independent monitor still alerts when the agent cannot run.
