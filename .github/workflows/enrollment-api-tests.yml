@@ -1,0 +1,25 @@
+name: Fundamentals enrollment bridge tests
+
+on:
+  pull_request:
+    paths:
+      - 'enrollment-api/**'
+      - '.github/workflows/enrollment-api-tests.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'enrollment-api/**'
+      - '.github/workflows/enrollment-api-tests.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test enrollment-api/test/worker.test.mjs
