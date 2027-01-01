@@ -12,6 +12,34 @@ export const textValue = (property) => (property?.rich_text ?? []).map((part) =>
 export const statusValue = (page) => page?.properties?.Status?.status?.name;
 export const digestPdf = (bytes) => createHash('sha256').update(new Uint8Array(bytes)).digest('hex');
 
+const reviewFields = {
+  'Payee name': textValue,
+  'Payee mailing address': textValue,
+  'Bill.com email': (p) => p.email,
+  'Requester name': textValue,
+  'Source email': (p) => p.url,
+  'Invoice number': textValue,
+  'Invoice date': (p) => p.date?.start,
+  'SOMArts invoice number': textValue,
+  'Amount due': (p) => p.number,
+  Currency: (p) => p.select?.name,
+  'Invoice file': (p) => p.files?.map(({ name, type, file }) => {
+    const url = file?.url && new URL(file.url);
+    return [name, type, url && url.origin + url.pathname];
+  }),
+};
+
+export function approvalSnapshot(page) {
+  const props = page?.properties;
+  if (!props || !Object.keys(reviewFields).every((name) => Object.hasOwn(props, name))) return null;
+  try {
+    const values = Object.entries(reviewFields).map(([name, extract]) => extract(props[name]));
+    return createHash('sha256').update(JSON.stringify(values)).digest('hex');
+  } catch {
+    return null;
+  }
+}
+
 export function authorized(request, name, secret) {
   const actual = request.headers.get(name);
   if (!actual || !secret) return false;
@@ -30,7 +58,9 @@ export function approvalEvent(payload, config, now = Date.now()) {
       !config.approvers.some((id) => idKey(id) === idKey(actor)) || !Number.isFinite(updated) ||
       updated > now + 60_000 || now - updated > 15 * 60_000 || updated < Date.parse(config.launchAt) ||
       config.excludedTicketIds.some((id) => idKey(id) === idKey(page.id))) return null;
-  return { id: page.id, actor, updated, editedAt: page.last_edited_time };
+  const snapshot = config.requireApprovalSnapshot ? approvalSnapshot(page) : null;
+  if (config.requireApprovalSnapshot && !snapshot) return null;
+  return { id: page.id, actor, updated, editedAt: page.last_edited_time, snapshot };
 }
 
 export function hasSubmission(page) {
@@ -67,7 +97,8 @@ export function reviewedRequest(page, event, config, now = Date.now()) {
       Date.parse(page.created_time) < Date.parse(config.launchAt)) return null;
   if (statusValue(page) !== APPROVED || page.last_edited_time !== event.editedAt ||
       idKey(page.last_edited_by?.id) !== idKey(event.actor) ||
-      idKey(page.parent?.data_source_id) !== idKey(config.dataSourceId)) return null;
+      idKey(page.parent?.data_source_id) !== idKey(config.dataSourceId) ||
+      (event.snapshot && event.snapshot !== approvalSnapshot(page))) return null;
 
   const props = page.properties;
   const payee = textValue(props['Payee name']);
@@ -95,6 +126,9 @@ export function reviewedRequest(page, event, config, now = Date.now()) {
   }
   if (config.excludedReferences.includes(reference) || config.excludedSources.includes(sourceKey)) {
     throw new ReviewBlock('This reference or original email already belongs to a submitted request. Reconcile it before proceeding.');
+  }
+  if (config.excludedCharges?.some((charge) => charge.original === original && charge.invoiceDate === invoiceDate && charge.amount === amount)) {
+    throw new ReviewBlock('This charge already belongs to a submitted request. Reconcile it before proceeding.');
   }
   if (config.w9AndContractFiscalYear !== currentFiscalYear(now)) {
     throw new ReviewBlock('Verify the current fiscal-year W-9 and contract with Finance.');

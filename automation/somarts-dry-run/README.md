@@ -22,4 +22,8 @@ The live sandbox test also passed. Changing the designated Notion dummy ticket f
 3. In the dummy database, create a database automation for `Status` set to `Approved`. Send a webhook to the Worker's `/notion/approved` endpoint. Include the `Status` property and add the `X-Rope-Burn-Webhook-Token` header. Keep the automation in the dummy database.
 4. Change the dummy ticket to `Approved`. Confirm the Worker logs a successful dry run. The endpoint returns `dry_run_verified`, `invoicePdfAttached: true`, and `submitted: false`.
 
-The production Invoices database and SOMArts are outside this deployment. A future live runner needs a verified approval, an authenticated Google session, a durable duplicate guard, and receipt reconciliation. Enabling submission is a separate rollout.
+## Mac Studio sandbox
+
+On December 31, 2026, changing the isolated Notion test ticket to `Approved` sent a real webhook through a temporary Cloudflare tunnel to the [Mac sandbox runner](mac-studio/sandbox.mjs). Installed Chrome checked 12 fields, verified the synthetic PDF byte-for-byte, and selected the response-copy option. The fixture was offline with Submit disabled. The saved result recorded `dry_run_verified`, `invoicePdfAttached: true`, and `submitted: false`. The hosted sandbox destination was restored and the tunnel was closed.
+
+The [production Mac runner](production/README.md) is deployed with submission disabled. The sandbox test verifies local form filling and PDF attachment. Dedicated Google sign-in, the production approval trigger, and automatic receipt writeback are separate cutover checks.

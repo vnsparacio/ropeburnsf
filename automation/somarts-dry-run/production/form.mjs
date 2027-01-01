@@ -75,8 +75,8 @@ async function attachInvoice(page, invoice, bytes) {
   await area.getByText(invoice.fileName, { exact: true }).waitFor({ state: 'visible', timeout: 20_000 });
 }
 
-export async function prepareForm(browser, config, storageState, invoice, pdf, { inspect = false } = {}) {
-  const context = await browser.newContext({ storageState });
+export async function prepareForm(browser, config, storageState, invoice, pdf, { inspect = false, context = null } = {}) {
+  context ??= await browser.newContext({ storageState, serviceWorkers: 'block' });
   const page = await context.newPage();
   const responsePath = new URL(config.formUrl).pathname.replace(/\/viewform$/, '/formResponse');
   let maySubmit = false;
@@ -127,8 +127,12 @@ export async function prepareForm(browser, config, storageState, invoice, pdf, {
     return {
       async submit() {
         maySubmit = true;
-        await submitButton.click({ timeout: 8_000 });
-        await page.getByText(confirmed, { exact: true }).waitFor({ state: 'visible', timeout: 12_000 });
+        try {
+          await submitButton.click({ timeout: 8_000 });
+          await page.getByText(confirmed, { exact: true }).waitFor({ state: 'visible', timeout: 12_000 });
+        } finally {
+          maySubmit = false;
+        }
         const receipt = new URL(page.url());
         if (receipt.origin !== 'https://docs.google.com' || receipt.pathname !== responsePath) throw new Error('Confirmation URL changed');
         return { date: new Date().toISOString(), evidence: receipt.origin + receipt.pathname };

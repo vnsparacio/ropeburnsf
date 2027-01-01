@@ -31,6 +31,7 @@ function ticket() {
       'Bill.com email': { email: 'artist@example.invalid' }, 'Requester name': rich('Example Project Lead'),
       'Source email': { url: 'https://mail.google.com/mail/u/0/#all/newexample1234' },
       'Invoice number': rich('NEW-42'), 'Invoice date': { date: { start: '2026-12-30' } },
+      'SOMArts invoice number': rich(''),
       'Amount due': { number: 42.5 }, Currency: { select: { name: 'USD' } },
       'Invoice file': { files: [{ type: 'file', name: 'invoice.pdf', file: { url: 'https://file.notion.so/dummy.pdf' } }] },
     },
@@ -42,6 +43,29 @@ test('an explicit archived ID never becomes a submission event even if a reviewe
   assert.equal(approvalEvent(eventPayload(fresh, archived), config, now), null);
   assert.equal(approvalEvent(eventPayload(), config, now + 16 * 60_000), null);
   assert.equal(approvalEvent(eventPayload(), config, now).id, fresh);
+});
+
+test('a copied historical charge is blocked even with a new source and assigned reference', () => {
+  const guarded = { ...config, excludedCharges: [{ original: 'NEW-42', invoiceDate: '2026-12-30', amount: 42.5 }] };
+  const event = approvalEvent(eventPayload(), guarded, now);
+  const copy = ticket();
+  copy.properties['SOMArts invoice number'] = rich('NEW-42-2');
+  assert.throws(() => reviewedRequest(copy, event, guarded, now), ReviewBlock);
+  const distinct = ticket();
+  distinct.properties['Invoice number'] = rich('NEXT-43');
+  assert.equal(reviewedRequest(distinct, event, guarded, now).reference, 'NEXT-43');
+});
+
+test('the Mac approval requires the reviewed fields and rejects edits within the same timestamp', () => {
+  const guarded = { ...config, requireApprovalSnapshot: true };
+  assert.equal(approvalEvent(eventPayload(), guarded, now), null);
+  const page = ticket();
+  const event = approvalEvent({ data: page }, guarded, now);
+  assert.equal(reviewedRequest(page, event, guarded, now).reference, 'NEW-42');
+  page.properties['Invoice file'].files[0].file.url += '?refreshed_signature=example';
+  assert.equal(reviewedRequest(page, event, guarded, now).reference, 'NEW-42');
+  page.properties['Amount due'].number = 43;
+  assert.equal(reviewedRequest(page, event, guarded, now), null);
 });
 
 test('a pre-cutover invoice or ticket with any prior receipt is ignored after reapproval', () => {

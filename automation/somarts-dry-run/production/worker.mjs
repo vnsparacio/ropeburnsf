@@ -2,13 +2,15 @@ import { DurableObject } from 'cloudflare:workers';
 import { connect, launch } from '@cloudflare/playwright';
 import { prepareForm, verifyAccount } from './form.mjs';
 import { notionClient, readInvoicePdf } from './notion.mjs';
+import { handleMacJob, serviceMacQueue } from './mac-lease.mjs';
 import {
-  APPROVED, BLOCKED, SUBMITTED, SUBMITTING, UNCONFIRMED, ReviewBlock, approvalEvent, authorized,
+  APPROVED, BLOCKED, SUBMITTED, SUBMITTING, UNCONFIRMED, ReviewBlock, approvalEvent, approvalSnapshot, authorized,
   digestPdf, hasSubmission, idKey, isId, reviewedRequest, statusValue,
 } from './policy.mjs';
 
 const json = (value, status = 200) => Response.json(value, { status });
 const enabled = (env) => env.ENABLE_SUBMISSION === 'enabled';
+const usesMac = (env) => env.BROWSER_EXECUTION === 'mac-studio';
 
 function settings(env) {
   const config = JSON.parse(env.SUBMISSION_CONFIG);
@@ -21,6 +23,10 @@ function settings(env) {
       !Array.isArray(config.excludedSources) || !config.excludedSources.length || !Number.isFinite(Date.parse(config.launchAt))) {
     throw new Error('Invalid production configuration');
   }
+  if (usesMac(env)) {
+    config.requireApprovalSnapshot = true;
+    if (!config.excludedCharges?.length || !config.excludedPdfDigests?.length) throw new Error('Missing historical charge protection');
+  }
   return config;
 }
 
@@ -28,10 +34,16 @@ export default {
   async fetch(request, env) {
     const path = new URL(request.url).pathname;
     if (path === '/health' && request.method === 'GET') {
-      return json({ formSubmissionEnabled: enabled(env) });
+      return json({ formSubmissionEnabled: enabled(env), browserExecution: usesMac(env) ? 'mac-studio' : 'hosted' });
     }
     if (request.method !== 'POST') return json({ error: 'not_found' }, 404);
     const queue = env.SUBMISSIONS.get(env.SUBMISSIONS.idFromName('invoice-submissions'));
+    if (['/mac/claim', '/mac/attempt', '/mac/finish'].includes(path)) {
+      if (!usesMac(env)) return json({ error: 'not_found' }, 404);
+      if (!authorized(request, 'X-Rope-Burn-Mac-Token', env.MAC_RUNNER_TOKEN)) return json({ error: 'unauthorized' }, 401);
+      if (!enabled(env) && path !== '/mac/finish') return json({ result: 'submission_disabled' });
+      return queue.fetch(request);
+    }
     if (path === '/admin/session' || path === '/admin/preflight') {
       if (!authorized(request, 'X-Rope-Burn-Admin', env.SUBMISSION_ADMIN_TOKEN)) return json({ error: 'unauthorized' }, 401);
       return queue.fetch(request);
@@ -51,10 +63,13 @@ export class SubmissionQueue extends DurableObject {
   async fetch(request) {
     const path = new URL(request.url).pathname;
     const config = settings(this.env);
+    if (path.startsWith('/mac/') && usesMac(this.env)) return handleMacJob(this, request, config, enabled(this.env));
     if (path === '/admin/session') return this.captureSession(request, config);
     if (path === '/admin/preflight') return this.preflight(config);
     if (path !== '/enqueue') return json({ error: 'not_found' }, 404);
-    if (!enabled(this.env) || !await this.ctx.storage.get('google')) return json({ error: 'submission_unavailable' }, 503);
+    if (!enabled(this.env) || (usesMac(this.env) ? !this.env.MAC_RUNNER_TOKEN : !await this.ctx.storage.get('google'))) {
+      return json({ error: 'submission_unavailable' }, 503);
+    }
 
     const event = await request.json();
     const key = idKey(event.id);
@@ -107,6 +122,7 @@ export class SubmissionQueue extends DurableObject {
   }
 
   async alarm() {
+    if (usesMac(this.env)) return serviceMacQueue(this, settings(this.env), enabled(this.env));
     const pending = await this.ctx.storage.list({ prefix: 'pending:', limit: 1 });
     if (!pending.size) return;
     const pendingKey = pending.keys().next().value;
@@ -143,40 +159,18 @@ export class SubmissionQueue extends DurableObject {
     let prepared;
     await this.ctx.storage.put(jobKey, { ...job, phase: 'running' });
     try {
-      const page = await notion.page(event.id);
-      const invoice = reviewedRequest(page, event, config);
-      if (!invoice) {
+      const work = await this.prepareJob(event, config, notion);
+      if (!work) {
         await this.ctx.storage.put(jobKey, { ...job, phase: 'ignored' });
         return;
       }
-      await notion.checkPriorSubmission(page.id, invoice);
-      const pdf = await readInvoicePdf(invoice);
-      const keys = [`reference:${invoice.reference}`, `source:${invoice.sourceKey}`, `pdf:${digestPdf(pdf)}`];
-      const allowed = await this.ctx.storage.transaction(async (txn) => {
-        const claims = await txn.get(keys);
-        const owner = idKey(event.id);
-        if (Array.from(claims.values()).some((id) => id !== owner)) return false;
-        await txn.put(Object.fromEntries(keys.map((key) => [key, owner])));
-        return true;
-      });
-      if (!allowed) throw new ReviewBlock('This invoice, reference, or source has already been claimed. Reconcile the existing request.');
-
-      const active = await notion.update(page, {
-        Status: { status: { name: SUBMITTING } },
-        'Approved by': { people: [{ object: 'user', id: event.actor }] },
-        'Approved on': { date: { start: event.editedAt } },
-      });
+      const { invoice, pdf, activeVersion, snapshot } = work;
       const storageState = await this.ctx.storage.get('google');
       if (!storageState) throw new ReviewBlock('Reconnect the shared Google account in the hosted browser.');
       browser = await launch(this.env.BROWSER);
       prepared = await prepareForm(browser, config, storageState, invoice, pdf);
 
-      const finalPage = await notion.page(event.id);
-      if (statusValue(finalPage) !== SUBMITTING || finalPage.last_edited_time !== active.last_edited_time ||
-          finalPage.properties['Submission evidence']?.url || finalPage.properties['Submitted on']?.date) {
-        throw new ReviewBlock('The approved ticket changed during form preparation. Review it before continuing.');
-      }
-      await notion.checkPriorSubmission(event.id, invoice);
+      await this.recheckJob(notion, event, activeVersion, invoice, snapshot);
       await this.ctx.storage.put(jobKey, { ...job, phase: 'attempted' });
       const receipt = await prepared.submit();
       await this.ctx.storage.put(jobKey, { ...job, phase: 'confirmed', receipt });
@@ -192,6 +186,43 @@ export class SubmissionQueue extends DurableObject {
       if (prepared) await prepared.close().catch(() => {});
       if (browser) await browser.close().catch(() => {});
     }
+  }
+
+  async prepareJob(event, config, notion) {
+    const page = await notion.page(event.id);
+    const invoice = reviewedRequest(page, event, config);
+    if (!invoice) return null;
+    const snapshot = approvalSnapshot(page);
+    if (!snapshot) throw new ReviewBlock('Review the approved invoice and original PDF.');
+    await notion.checkPriorSubmission(page.id, invoice);
+    const pdf = await readInvoicePdf(invoice);
+    const digest = digestPdf(pdf);
+    if (config.excludedPdfDigests?.includes(digest)) throw new ReviewBlock('This exact PDF belongs to a submitted request. Reconcile it in Notion.');
+    const keys = [`reference:${invoice.reference}`, `source:${invoice.sourceKey}`, `pdf:${digest}`];
+    const allowed = await this.ctx.storage.transaction(async (txn) => {
+      const claims = await txn.get(keys);
+      const owner = idKey(event.id);
+      if (Array.from(claims.values()).some((id) => id !== owner)) return false;
+      await txn.put(Object.fromEntries(keys.map((key) => [key, owner])));
+      return true;
+    });
+    if (!allowed) throw new ReviewBlock('This invoice, reference, or source has already been claimed. Reconcile the existing request.');
+    const active = await notion.update(page, {
+      Status: { status: { name: SUBMITTING } },
+      'Approved by': { people: [{ object: 'user', id: event.actor }] },
+      'Approved on': { date: { start: event.editedAt } },
+    });
+    return { invoice, pdf, activeVersion: active.last_edited_time, snapshot };
+  }
+
+  async recheckJob(notion, event, activeVersion, invoice, snapshot) {
+    const page = await notion.page(event.id);
+    if (statusValue(page) !== SUBMITTING || page.last_edited_time !== activeVersion ||
+        page.properties['Submission evidence']?.url || page.properties['Submitted on']?.date ||
+        approvalSnapshot(page) !== snapshot) {
+      throw new ReviewBlock('The approved ticket changed during form preparation. Review it before continuing.');
+    }
+    await notion.checkPriorSubmission(event.id, invoice);
   }
 
   async report(job, notion) {

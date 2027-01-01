@@ -27,7 +27,7 @@ test('only an authenticated Approved event for the designated dummy ticket can l
 });
 
 test('an Approved dummy event fills the offline browser fixture and attaches the PDF without submitting', async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL });
   try {
     const handler = approvalWebhook({ secret, testTicketId, runDryRun: () => fillDummyForm(browser) });
     const result = await handler(approvalEvent());

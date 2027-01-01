@@ -1,23 +1,30 @@
 # SOMArts production submission worker
 
-The production worker is separate from the sandbox and starts with submission disabled. It accepts status events from Invoices, uses a Notion connection scoped to that database, and submits in a signed-in Cloudflare Browser Run session. The finance reviewer uses the structured Payee name, Payee mailing address, and Bill.com email properties with the original PDF and the other reviewed invoice fields.
+The production Worker, `ropeburn-somarts-submit`, uses the scoped Notion Invoices connection and the SQLite-backed `SubmissionQueue` Durable Object. The deployed Mac Studio mode receives jobs over outbound HTTPS. The project lead approves the reviewed invoice in Notion. The runner uses the approved payee name, mailing address, Bill.com email, and other reviewed fields with the original PDF.
 
-## Rollout status
+## Deployment status
 
-Google rejected sign-in in the hosted Browser Run session with “This browser or app may not be secure.” The session was closed and production submission is disabled. The saved approval stays in Notion, and the prompted Notion Agent browser is the verified submission path. To continue testing the hosted path, first verify sign-in in a supported browser environment or use a submission interface approved by SOMArts. [Google supported-browser guidance](https://support.google.com/accounts/answer/7675428?co=GENIE.Platform%3DDesktop&hl=en).
+On December 31, 2026, the production Worker was deployed in `mac-studio` mode with `ENABLE_SUBMISSION=disabled`. The Mac LaunchAgent `org.ropeburnsf.somarts-runner` is configured to start at user login and restart on exit. It was running and idle on January 1 with `enableSubmission` set to `false`. The production Notion approval webhook was recorded as off. The prompted Notion Agent remains the verified live submission path. Google rejected the earlier sign-in attempt in Cloudflare Browser Run.
 
-### Validate a hosted desktop
+The [Mac sandbox test](../README.md#mac-studio-sandbox) verified a real Notion test approval, Chrome form filling, and synthetic PDF attachment. After the production deployment, `/health` reported Mac Studio mode with submission disabled. Authenticated test requests to `/mac/claim` and `/mac/attempt` returned `submission_disabled`. A claim without a relay token returned HTTP 401. The January 1 audit GETs returned Cloudflare error 1010, so the remote status above refers to the deployment checks.
 
-Use a persistent desktop approved by Rope Burn and sign in manually to the shared Google account in ordinary Chrome. Open the SOMArts form there and verify that Google accepts the account and offers the PDF upload. Test the replacement browser runner with a dummy invoice and an offline or private test form before connecting the production trigger. Keep the signed-in browser profile on the desktop. Keep the existing Notion approval checks and Cloudflare submission ledger as the authority for each attempt, including the historical invoice exclusion.
+## Approval webhook payload
 
-## Rollout and replay protection
+The Worker expects a page in the webhook’s `data` field with its parent database or data source, `last_edited_by.id`, `last_edited_time`, and `Status` set to `Approved`. Mac mode also requires the properties used by [the approval snapshot](policy.mjs). Verify the test event contains the selected reviewed fields and invoice file property before turning on the production webhook.
 
-- Set the new-ticket cutover and permitted human approver IDs in the private deployment configuration. Explicitly exclude the historical submitted ticket, its original source message, and the references from prior receipts. Existing submission or payment evidence blocks a reapproved ticket. Use the assigned SOMArts reference when present.
-- Verify the real hosted Google session with a read-only preflight. Keep the approved workspace, form URL, Google account, API tokens, and integration details in protected deployment settings. The project lead signs into a fresh hosted browser and the worker saves the verified session in its private Durable Object storage.
-- The production Notion automation sends the `Status` property when Status becomes Approved. The worker rereads the ticket and checks the approving actor, version, invoice details, and prior receipts in Notion. The durable queue claims the ticket and reference, source email identifier, and original PDF digest. Duplicate events and historical tickets cannot reach the Submit step.
-- Recheck the unchanged ticket before allowing one Forms POST. Record the submit attempt before the click, then save the confirmation and date on the ticket. If the confirmation is uncertain, reconcile the response copy before retrying. The worker can retry recording the outcome without attempting the form again.
-- Verify the live trigger and signed-in account before enabling submission for new tickets. Keep the sandbox separate. An actual approved invoice is the first production submission. The unattended failure email from an integration-written status change still needs verification.
+## Mac runner
 
-## Deployment checks
+The [runner](../mac-studio/runner.mjs) uses installed Chrome through Playwright and a dedicated `chrome-production` profile. It requests one job at a time with `/mac/claim`, prepares the form and PDF, and calls `/mac/attempt` before clicking Submit. The Durable Object rechecks the approval and records a single authorized attempt. The runner sends the result to `/mac/finish` and keeps a pending result in its local SQLite outbox until delivery succeeds. Receipt delivery can retry independently of the form.
 
-From the parent folder, `npm test` checks historical exclusions, stale approvals, copied references and source emails, approved field extraction, and the separate no-submit sandbox. `npx wrangler deploy --dry-run --config wrangler.production.jsonc` builds the production worker. A production deployment takes a separate, private secrets file. Keep `ENABLE_SUBMISSION` disabled during setup. The `/health` endpoint reports whether submission is enabled.
+The LaunchAgent runs the script with Node and passes the private runtime directory as its first argument. On the deployed Mac this directory is `.wrangler/mac-studio` relative to the automation folder. It contains `runner.json`, the dedicated Chrome profiles, SQLite state, and local logs. Keep runtime files, browser profiles, credentials, invoice PDFs, and logs outside version control. Use a Node runtime with `node:sqlite` support.
+
+## Production cutover
+
+1. With both submission switches off, have an operator sign in directly to the dedicated production profile in Chrome. Close the manual Chrome instance using that profile, then run `node mac-studio/runner.mjs .wrangler/mac-studio --preflight` from the automation folder. Verify the shared account and required form controls, including the upload question. The preflight is read-only with respect to the form.
+2. Verify the full Worker-to-Mac-to-Notion path with an isolated Notion ticket, a private test form, and a synthetic PDF. Check receipt writeback and the failure-email rule. Exercise duplicate events, loss of Google sign-in, a restart, and an uncertain result after Submit.
+3. Confirm the human approvers, new-ticket cutover, approved-fields payload, and historical exclusions. Keep prior receipts and excluded sources, references, matching charges, and PDF fingerprints in the duplicate guard. Require explicit operator approval before enabling the live webhook and both submission switches.
+4. Reconcile the first authorized live invoice against one SOMArts receipt, the matching response copy, and one Notion record. For an uncertain outcome, reconcile the response copy or check with SOMArts before any retry.
+
+## Local checks
+
+From the automation folder, run `npm test` and `npx wrangler deploy --dry-run --config wrangler.production.jsonc`. On a Mac with Chrome installed, `PLAYWRIGHT_CHANNEL=chrome npm test` uses installed Chrome for the offline fixture.

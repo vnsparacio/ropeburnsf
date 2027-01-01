@@ -57,9 +57,10 @@ function formFixture() {
     </form></html>`;
 }
 
-export async function fillDummyForm(browser) {
-  const context = await browser.newContext({ offline: true });
+export async function fillDummyForm(browser, { context = null, screenshot } = {}) {
+  context ??= await browser.newContext({ offline: true });
   try {
+    await context.setOffline(true);
     await context.route('**/*', (route) => route.abort());
     const page = await context.newPage();
     await page.setContent(formFixture());
@@ -89,6 +90,7 @@ export async function fillDummyForm(browser) {
     if (page.url() !== 'about:blank' || !await page.getByRole('button', { name: 'Submit' }).isDisabled()) {
       throw new Error('Expected offline fixture with a disabled Submit button');
     }
+    if (screenshot) await page.screenshot({ path: screenshot, fullPage: true });
 
     return {
       result: 'dry_run_verified',

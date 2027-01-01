@@ -6,7 +6,7 @@ Draft for review. Use Notion as the queue and audit trail for illustrator invoic
 
 The published Notion intake agent runs when the shared Gmail account receives a message from the verified illustrator address. It checks that message and any likely invoice attachment, skips unrelated mail, and checks for duplicates before preparing a `Needs review` draft. The first automatic run still needs verification. See [Check intake and recover a missed invoice](#check-intake-and-recover-a-missed-invoice).
 
-The project lead reviews the draft and sets the ticket to `Approved` to record authorization. Start the submission run manually until the approval-triggered runner is configured and verified. See [Run a prompted submission](#run-a-prompted-submission).
+The project lead reviews the draft and sets the ticket to `Approved` to record authorization. The Mac Studio runner is deployed and idle with live submission disabled. Start submissions manually until the dedicated production Chrome profile and production relay pass cutover checks. See [Run a prompted submission](#run-a-prompted-submission).
 
 ## Target workflow
 
@@ -68,15 +68,15 @@ Google requires signed-in respondents for file-upload questions, and the Google 
 2. If prompted, sign in to the shared Google account in the browser's secure sign-in prompt and complete Google verification. The Gmail connection for intake and alerts has separate authorization. If the browser cannot complete the required sign-in method, record the blocker on the ticket and preserve the approval.
 3. Use the [submission prompt](prompts.md#approval-triggered-submission-agent) to submit the reviewed invoice once. Capture the SOMArts confirmation and verify the matching response copy in the shared inbox. The pilot form sent the copy automatically. Save the receipt link and submission date in Notion. Reconcile any uncertain result before retrying.
 
-### Proposed approval trigger
+### Approval trigger and Mac Studio rollout
 
 Set an Invoices database automation to send a webhook when Status becomes `Approved`. Send the ticket identity to an authenticated submission service. The service reads the private ticket through its scoped Notion connection, verifies the recorded approval and original invoice, and claims that approved version once. A private worker without an inbound URL can periodically check the approved queue. [Notion webhook actions](https://www.notion.com/help/webhook-actions), [Notion data source queries](https://developers.notion.com/reference/query-a-data-source).
 
-Run the form steps in a dedicated browser profile on a Rope Burn-approved host. A finance operator signs in to the shared Google account in that browser. Use the reviewed address and other approved fields, upload the original invoice, and save the confirmed receipt on the ticket. A lost login stops the run before submission and records `Submission blocked` for the existing email rule. An uncertain result after Submit requires receipt reconciliation. Validate the complete path on a private test form with a dummy PDF before connecting the production approval trigger. [Playwright persistent browser contexts](https://playwright.dev/docs/api/class-browsertype#browser-type-launch-persistent-context).
+The Mac Studio runs the form steps in a dedicated Chrome profile. A finance operator verifies the shared Google sign-in there. The runner uses the reviewed address and other approved fields, uploads the original invoice, and returns the confirmed result to the Worker for Notion writeback. A lost login stops the run before submission and records `Submission blocked` for the existing email rule. An uncertain result after Submit requires receipt reconciliation. [Playwright persistent browser contexts](https://playwright.dev/docs/api/class-browsertype#browser-type-launch-persistent-context).
 
-The [hosted dry-run implementation](../../automation/somarts-dry-run/README.md) accepts approval for a designated dummy ticket and fills an offline form fixture. A live Notion sandbox approval triggered it successfully on Cloudflare. It has no live form destination or submission capability. Production approval remains a separate rollout.
+The [sandbox implementation](../../automation/somarts-dry-run/README.md) verified real Notion test approvals in hosted Cloudflare Browser Run and in installed Chrome on the Mac. Both dry runs used an offline fixture and a synthetic PDF. The Mac test used a temporary tunnel that was closed afterward.
 
-The [production worker](../../automation/somarts-dry-run/production/README.md) has a separate deployment and a Notion connection limited to Invoices. It checks the approver, cutover date, current approval, structured payee and address details, original attachment, and prior requests. Submitted tickets and specifically excluded historical references fail before any form open. The worker records the submission attempt durably before clicking Submit, so a reboot or repeated webhook cannot repeat the click. Google rejected sign-in in the hosted browser, so live submission stays disabled pending a supported sign-in path.
+The [production Worker and Mac relay](../../automation/somarts-dry-run/production/README.md) use a Notion connection limited to Invoices. The Worker checks the approver, cutover, reviewed version, original attachment, and prior requests. Its Durable Object authorizes one submit attempt on an unchanged approval. The Mac polls the Worker and keeps a local receipt outbox. Submission stays disabled while the dedicated Chrome Google session, production webhook payload, and isolated receipt writeback are verified.
 
 ## Annual W-9
 
