@@ -58,7 +58,7 @@ async function readBody(request) {
     }
     const raw=new Uint8Array(size); let offset=0;
     for(const chunk of chunks){raw.set(chunk,offset);offset+=chunk.length;}
-    return new TextDecoder('utf-8',{fatal:true}).decode(raw);
+    return new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(raw);
   } finally {reader.releaseLock();}
 }
 async function verifyHmac(request, raw, secret) {
