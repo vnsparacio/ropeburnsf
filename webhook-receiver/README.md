@@ -30,3 +30,10 @@ Proposed HTTPS contract (not claimed as Sickening's actual schema):
 ## Enrollment workflow target
 
 Sickening order + answers -> authenticated receiver -> validated, idempotent normalization -> private Notion enrollment records -> enrollment agent handles welcome, reduced-rate/payment-plan review and payment follow-ups. Payment plans have until start of class four. Never send reminders when settled, refunded, cancelled, disputed, or awaiting assistance review; require accurate authoritative payment reconciliation. Preserve NOTAFLOF. Standard couple and individual ticket options precede discounted options. Agent and email automation remain disabled until full end-to-end approval.
+
+## Deployment record — 2027-01-01
+- Dedicated Worker deployed manually in the existing Rope Burn Cloudflare account; no new paid plan and no change to existing Workers.
+- HTTPS health check verified `{"status":"ok","mode":"synthetic-pilot","ingestion":"locked"}` after binding empty isolated KV. The actual callback URL and synthetic test allowlist are recorded in the private Notion Enrollment Desk (not the public repository).
+- Runtime capture explicitly false and auth disabled; test event and all four synthetic order IDs configured privately. Logs/traces/issues disabled; no export destinations. Actual field paths and independent secrets intentionally unset until Sickening confirms its webhook contract. No provider data has arrived, and no production transfers, database writes or messages are enabled.
+- Dashboard compatibility date is 2027-01-01. Manual deployment matches source with the explicit TextDecoder ignoreBOM option required by the Workers editor. Keep manual settings when updating; never overwrite private settings with repo defaults except to deliberately re-lock.
+- Before opening capture, confirm vendor auth/field paths and secure secret exchange, run live negative and synthetic positive tests, then validate all four provider deliveries. CI tests mock KV; real delivery and Notion ingestion are not yet proven.
