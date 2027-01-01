@@ -1,0 +1,16 @@
+name = "ropeburn-fundamentals-order-mcp"
+main = "src/worker.mjs"
+compatibility_date = "2026-12-31"
+workers_dev = true
+
+# No automatic deployment. Keep disabled until the synthetic pilot succeeds.
+[vars]
+LOOKUP_ENABLED = "false"
+MODE = "pilot"
+LIVE_PAYLOAD_VERIFIED = "false"
+INSPECT_SYNTHETIC_SCHEMA = "false"
+ALLOWED_EVENT_IDS_JSON = "[]"
+EXCLUDED_EVENT_IDS_JSON = "[]"
+
+[observability]
+enabled = false
