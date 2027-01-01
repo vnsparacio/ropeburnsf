@@ -1,0 +1,12 @@
+name = "ropeburn-sickening-webhook-pilot"
+main = "src/worker.mjs"
+compatibility_date = "2027-01-01"
+workers_dev = true
+[observability]
+enabled = false
+[vars]
+CAPTURE_ENABLED = "false"
+AUTH_MODE = "disabled"
+# Set private allowlist and confirmed field paths in deployment settings.
+# Bind a dedicated KV namespace as PILOT_RECEIPTS in deployment settings.
+# Store WEBHOOK_SECRET and OPERATOR_SECRET as encrypted secrets.
