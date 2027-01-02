@@ -29,7 +29,8 @@ async function groupIdentity(page, group) {
   if (url.origin !== facebook || !url.pathname.startsWith(`/groups/${group.path}/`) &&
       url.pathname !== `/groups/${group.path}`) throw new DeliveryError('permission');
   const heading = page.getByRole('heading', { level: 1 }).filter({ visible: true });
-  if (await heading.count() !== 1 || canonicalName(await heading.innerText()) !== canonicalName(group.name)) {
+  const loaded = await heading.count() === 1 ? canonicalName(await heading.innerText()) : '';
+  if (![group.name, group.heading].filter(Boolean).some(name => canonicalName(name) === loaded)) {
     throw new DeliveryError('permission');
   }
   const canonical = await page.locator('link[rel="canonical"]').first().getAttribute('href', { timeout: 1000 }).catch(() => null);
@@ -122,6 +123,12 @@ export class Facebook {
       await start.click();
       const dialog = await exactlyOne(page.getByRole('dialog').filter({ has: page.locator(editorSelector) }));
       const editor = await exactlyOne(dialog.locator(editorSelector));
+      const anonymous = dialog.getByRole('switch', { name: 'Post anonymously', exact: true });
+      if (await anonymous.count() && await anonymous.getAttribute('aria-checked') === 'true') {
+        throw new DeliveryError('permission');
+      }
+      const authorLinks = await dialog.getByRole('link', { name: /'s Timeline/i }).evaluateAll(links => links.map(link => link.href));
+      if (authorLinks.length !== 1 || profileKey(authorLinks[0]) !== author) throw new DeliveryError('authentication');
       if ((await editor.innerText()).trim()) throw new DeliveryError('composer');
       await editor.fill(caption);
       const matches = async () => normalize(await editor.innerText()) === normalize(caption);
@@ -173,6 +180,22 @@ export class Facebook {
         group,
         canPost: true,
         nativeScheduling: await native.count() === 1 && await native.isEnabled(),
+        inspectNativeControls: async () => {
+          if (await native.count() !== 1 || !(await native.isEnabled())) return null;
+          await native.click();
+          const panel = page.getByRole('dialog').filter({ visible: true }).filter({
+            has: page.getByRole('heading', { name: 'Schedule post', exact: true }),
+          });
+          if (await panel.count() !== 1) return null;
+          return panel.evaluate(dialog => ({
+            fields: [...dialog.querySelectorAll('input, select, [role="combobox"]')].filter(element =>
+              element.getBoundingClientRect().width && element.getBoundingClientRect().height).map(element => ({
+              type: element.getAttribute('type'), role: element.getAttribute('role'),
+              name: element.getAttribute('aria-label'), placeholder: element.getAttribute('placeholder'),
+            })),
+            timeZone: (dialog.innerText.match(/Pacific (?:Time|Standard Time|Daylight Time)|America\/Los_Angeles|\bP[SD]T\b|\bUTC[+-]\d{1,2}(?::\d{2})?\b/gi) ?? []).slice(0, 4),
+          }));
+        },
         prepareSchedule: async dueAt => {
           schedule = await inspectSchedule(page, dueAt).catch(() => null);
           return Boolean(schedule);

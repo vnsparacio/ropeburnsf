@@ -20,7 +20,7 @@ fb_runner_node="$(command -v node)"
 fb_runner_cli="$fb_runner_dir/release/mac/run.mjs"
 ```
 
-Provision a Notion integration dedicated to Social Posts. Connect it only to that database with read and update capabilities. In the login Keychain, store its token as an application password under service `org.ropeburnsf.facebook-runner.notion` and account `ropeburn-social-posts`. The runner reads that item directly. Use Chrome’s ordinary sign-in and MFA in the dedicated profile. Its files live under the runner’s private `chrome` directory.
+Provision a Notion integration dedicated to Social Posts. Connect it only to that database with read, update and insert content capabilities. In the login Keychain, store its token as an application password under service `org.ropeburnsf.facebook-runner.notion` and account `ropeburn-social-posts`. The runner reads that item directly. Use Chrome’s ordinary sign-in and MFA in the dedicated profile. Its files live under the runner’s private `chrome` directory.
 
 ```sh
 "$fb_runner_node" "$fb_runner_cli" "$fb_runner_dir" sign-in
@@ -55,7 +55,7 @@ After approval and all acceptance checks, edit the private `settings.json` atomi
 | Scheduled | Facebook confirmed its native schedule. An organizer supplies the eventual permalink if the runner cannot resolve it. |
 | Pending approval | Facebook confirmed the moderation queue. Delivery waits for the group’s normal approval process. |
 | Published | The live Facebook post was verified and its permalink recorded. |
-| Needs attention | A prerequisite failed, the target expired, or an attempt could not be reconciled. The private journal and logs describe the blocker. |
+| Needs attention | A prerequisite failed, the target expired, or an attempt could not be reconciled. The row’s Facebook delivery note and the private journal describe the blocker. |
 | Skipped | An organizer closed the destination after reconciliation. |
 | Pinned | The approved Rope Burn post was verified in Featured. |
 

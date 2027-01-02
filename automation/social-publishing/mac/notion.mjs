@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { basename } from 'node:path';
-import { GROUPS, SOURCE, canonicalName, sameId } from './policy.mjs';
+import { GROUPS, SOURCE, actionable, canonicalName, sameId } from './policy.mjs';
 
 const version = '2025-09-03';
 const maxMedia = 25 * 1024 * 1024;
@@ -112,7 +112,7 @@ export class Notion {
     } while (cursor);
   }
 
-  async writeOutcome(row, group, status, link) {
+  async writeOutcome(row, group, status, link, detail) {
     let properties;
     if (group === 'rope-burn-feature') {
       properties = { 'Rope Burn featured': { select: { name: status } } };
@@ -122,7 +122,40 @@ export class Notion {
       properties = { [info.statusId]: { select: { name: status } } };
       if (link) properties[info.linkId] = { url: link };
     }
-    return this.call(`/pages/${row.id}`, 'PATCH', { properties });
+    await this.call(`/pages/${row.id}`, 'PATCH', { properties });
+    await this.writeDeliveryNote(row.id, group, status, detail);
+  }
+
+  async writeDeliveryNote(page, group, status, detail) {
+    const name = group === 'rope-burn-feature' ? 'Rope Burn Featured' : GROUPS.find(item => item.key === group)?.name;
+    if (!name) throw new Error('Unknown Facebook destination.');
+    const prefix = `Facebook delivery · ${name} · `;
+    const message = prefix + (detail ? actionable[detail] ?? actionable.composer : `Recorded as ${status}.`);
+    const paragraph = { rich_text: [{ type: 'text', text: { content: message } }] };
+    const matches = [];
+    let cursor;
+    const visited = new Set();
+    do {
+      if (visited.has(cursor)) throw new Error('Notion repeated a block cursor.');
+      visited.add(cursor);
+      const query = `?page_size=100${cursor ? `&start_cursor=${encodeURIComponent(cursor)}` : ''}`;
+      const result = await this.call(`/blocks/${page}/children${query}`);
+      if (!Array.isArray(result.results) || (result.has_more && !result.next_cursor)) {
+        throw new Error('Notion returned an incomplete delivery note listing.');
+      }
+      for (const block of result.results) {
+        if (block.type === 'paragraph' && plain(block.paragraph?.rich_text).startsWith(prefix)) matches.push(block);
+      }
+      cursor = result.has_more ? result.next_cursor : null;
+    } while (cursor);
+    if (matches.length > 1) throw new Error('Multiple existing Facebook delivery notes need reconciliation.');
+    if (matches.length === 1 && plain(matches[0].paragraph.rich_text) !== message) {
+      await this.call(`/blocks/${matches[0].id}`, 'PATCH', { paragraph });
+    } else if (!matches.length && detail) {
+      await this.call(`/blocks/${page}/children`, 'PATCH', {
+        children: [{ object: 'block', type: 'paragraph', paragraph }],
+      });
+    }
   }
 }
 

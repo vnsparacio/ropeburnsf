@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { DeliveryError, Dispatcher } from './dispatch.mjs';
 import { Journal } from './journal.mjs';
-import { readPage, inputFingerprint } from './notion.mjs';
+import { Notion, readPage, inputFingerprint } from './notion.mjs';
 import { GROUPS, SOURCE, TEST_PAGE, eligible, timingFor, validateConfig } from './policy.mjs';
 
 const creator = '844f0901-5b6f-8179-8824-f8eb3e8ac4ab';
@@ -268,4 +268,33 @@ test('Notion parsing preserves caption text and changes in original upload ident
   assert.equal(inputFingerprint(readPage(page)), inputFingerprint(parsed));
   page.properties.Graphic.files[0].file.url = 'https://test.notion.so/other.png?one=2';
   assert.notEqual(inputFingerprint(readPage(page)), inputFingerprint(parsed));
+});
+
+test('a failed acknowledgement of a Notion failure note does not add the note again', async () => {
+  let note;
+  let appended = 0;
+  const notion = new Notion('synthetic-token', async (url, request) => {
+    if (request.method === 'GET') return Response.json({ results: note ? [note] : [] });
+    const body = JSON.parse(request.body);
+    if (url.includes('/children')) {
+      appended++;
+      note = {
+        id: 'note',
+        type: 'paragraph',
+        paragraph: { rich_text: [{ plain_text: body.children[0].paragraph.rich_text[0].text.content }] },
+      };
+      throw new Error('Acknowledgement did not reach the runner');
+    }
+    if (url.endsWith('/blocks/note')) {
+      note.paragraph.rich_text[0].plain_text = body.paragraph.rich_text[0].text.content;
+    }
+    return Response.json({});
+  });
+  const row = fixture({ delivery: { 'rope-burn': { statusId: 'status', linkId: 'link' } } });
+  await assert.rejects(notion.writeOutcome(row, 'rope-burn', 'Needs attention', null, 'authentication'));
+  await notion.writeOutcome(row, 'rope-burn', 'Needs attention', null, 'authentication');
+  assert.equal(appended, 1);
+  assert.match(note.paragraph.rich_text[0].plain_text, /login expired/);
+  await notion.writeOutcome(row, 'rope-burn', 'Published', 'https://www.facebook.com/groups/2100224983639778/posts/551/');
+  assert.match(note.paragraph.rich_text[0].plain_text, /Recorded as Published/);
 });

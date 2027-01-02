@@ -5,7 +5,7 @@ export const TEST_PAGE = '448f0934-5b6f-8179-8824-f8eb3e8ac45e';
 export const GROUPS = Object.freeze([
   { key: 'rope-burn', name: 'Rope Burn', path: '2100224983639778' },
   { key: 'races-bar', name: 'Race’s Bar', path: 'kinkgatherings' },
-  { key: 'sfldg', name: 'SFLDG', path: 'sfldg' },
+  { key: 'sfldg', name: 'SFLDG', path: 'sfldg', heading: "SFLDG - San Francisco Leathermen's Discussion Group" },
   { key: 'ldg-mentoring', name: 'LDG Mentoring', path: '186692994794195' },
   { key: 'gearup-weekend', name: 'GearUp Weekend', path: 'gearupweekend' },
 ].map(group => Object.freeze(group)));
@@ -55,7 +55,7 @@ export function profileKey(value) {
       return `id:${url.searchParams.get('id')}`;
     }
     const slug = url.pathname.match(/^\/([a-zA-Z0-9.]+)\/?$/)?.[1]?.toLowerCase();
-    return slug && !['me', 'login', 'checkpoint', 'home.php'].includes(slug) ? `slug:${slug}` : null;
+    return slug && !['me', 'login', 'login.php', 'checkpoint', 'home.php', 'recover', 'recover.php'].includes(slug) ? `slug:${slug}` : null;
   } catch {
     return null;
   }

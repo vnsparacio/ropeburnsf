@@ -54,7 +54,7 @@ export class Dispatcher {
           continue;
         }
         if (!(await this.config()).publishEnabled) return;
-        await this.notion.writeOutcome(row, entry.destination, entry.status, entry.link);
+        await this.notion.writeOutcome(row, entry.destination, entry.status, entry.link, entry.detail);
         this.journal.synced(entry);
       } catch {
         await this.alert('notion-writeback', 'Notion write-back is blocked. Facebook outcomes remain recorded locally.');

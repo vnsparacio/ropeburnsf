@@ -40,7 +40,10 @@ async function openBrowser() {
   const { chromium } = await import('playwright-core');
   return chromium.launchPersistentContext(join(state, 'chrome'), {
     channel: 'chrome', headless: false, locale: 'en-US', timezoneId: 'America/Los_Angeles',
-    acceptDownloads: false, viewport: null,
+    acceptDownloads: false, viewport: null, chromiumSandbox: true,
+    ignoreDefaultArgs: [
+      '--password-store=basic', '--use-mock-keychain', '--unsafely-disable-devtools-self-xss-warnings',
+    ],
   });
 }
 
@@ -141,11 +144,21 @@ async function preview(fixturePath) {
   const result = [];
   try {
     const browser = new Facebook(context);
+    const identityPage = await context.newPage();
+    try {
+      console.log(JSON.stringify({ previewProfile: await browser.identity(identityPage) }));
+    } finally {
+      await identityPage.close();
+    }
     for (const group of GROUPS) {
       try {
         const composer = await browser.prepare(group, row.caption, image);
-        result.push({ group: group.name, ready: true, nativeScheduling: composer.nativeScheduling });
-        await composer.close();
+        try {
+          const nativeControls = await composer.inspectNativeControls().catch(() => null);
+          result.push({ group: group.name, ready: true, nativeScheduling: composer.nativeScheduling, nativeControls });
+        } finally {
+          await composer.close();
+        }
       } catch (error) {
         result.push({ group: group.name, ready: false, detail: actionable[error.code] ?? actionable.composer });
       }
@@ -165,6 +178,7 @@ async function beginSignIn() {
   const cleanup = () => context.close().catch(() => {});
   process.once('SIGINT', cleanup);
   process.once('SIGTERM', cleanup);
+  page.once('close', cleanup);
   await page.goto('https://www.facebook.com/', { waitUntil: 'domcontentloaded' });
   log('Sign in using the dedicated Chrome window, then close that window.');
   await closed;
