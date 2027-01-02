@@ -1,4 +1,4 @@
-import { ReviewBlock, idKey } from './policy.mjs';
+import { ReviewBlock, SUBMITTING, idKey } from './policy.mjs';
 
 function notesWith(page, note) {
   const parts = (page.properties['Review notes']?.rich_text ?? []).map(({ type, annotations, ...part }) =>
@@ -15,7 +15,13 @@ export function notionClient(token, sourceId) {
         body: body === undefined ? undefined : JSON.stringify(body),
       });
       if (response.ok) return response.json();
-      if (response.status !== 429 || attempt === 2) throw new Error(`Notion request failed (${response.status})`);
+      if (response.status !== 429 || attempt === 2) {
+        const detail = response.status === 404 ? await response.json().catch(() => null) : null;
+        const error = new Error(`Notion request failed (${response.status})`);
+        error.unavailableApprover = detail?.code === 'object_not_found' &&
+          /^Could not find user with ID:/i.test(detail.message ?? '');
+        throw error;
+      }
       await new Promise((resolve) => setTimeout(resolve, Math.min(5, Number(response.headers.get('Retry-After')) || 1) * 1000));
     }
   }
@@ -24,6 +30,28 @@ export function notionClient(token, sourceId) {
     page: (id) => request(`pages/${id}`),
     update(page, properties) {
       return request(`pages/${page.id}`, 'PATCH', { properties });
+    },
+    async startSubmission(page, actor, approvedAt) {
+      const properties = {
+        Status: { status: { name: SUBMITTING } },
+        'Approved on': { date: { start: approvedAt } },
+      };
+      try {
+        return await this.update(page, {
+          ...properties,
+          'Approved by': { people: [{ object: 'user', id: actor }] },
+        });
+      } catch (error) {
+        if (!error.unavailableApprover) throw error;
+        const current = await this.page(page.id);
+        if (current.last_edited_time !== page.last_edited_time) {
+          throw new ReviewBlock('The approved ticket changed while recording the approver. Review it before continuing.');
+        }
+        return this.update(current, {
+          ...properties,
+          'Review notes': { rich_text: notesWith(current, `Verified approval by Notion user ${actor}. The integration could not populate the Approved by People property.`) },
+        });
+      }
     },
     note(page, status, note, properties = {}) {
       return this.update(page, {
@@ -72,7 +100,7 @@ export async function readInvoicePdf(invoice) {
   const allowedHost = /^prod-files-secure\.s3(?:[.-][a-z0-9-]+)?\.amazonaws\.com$/.test(url.hostname) ||
     ['file.notion.so', 'files.notion.so'].includes(url.hostname);
   if (url.protocol !== 'https:' || !allowedHost) throw new ReviewBlock('Verify the uploaded original PDF in the private invoice ticket.');
-  const response = await fetch(url, { redirect: 'error' });
+  const response = await fetch(url, { redirect: 'manual' });
   if (!response.ok || Number(response.headers.get('Content-Length')) > 10_000_000) {
     throw new ReviewBlock('The original PDF is unreadable or exceeds the form’s upload limit.');
   }

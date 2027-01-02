@@ -7,6 +7,7 @@ export async function openChrome(profile, { offline = false } = {}) {
   return chromium.launchPersistentContext(profile, {
     channel: 'chrome',
     headless: false,
+    ignoreDefaultArgs: ['--use-mock-keychain', '--password-store=basic'],
     offline,
     serviceWorkers: 'block',
     timeout: 20_000,

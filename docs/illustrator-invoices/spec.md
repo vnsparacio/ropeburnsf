@@ -76,7 +76,7 @@ The Mac Studio runs the form steps in a dedicated Chrome profile. A finance oper
 
 The [sandbox implementation](../../automation/somarts-dry-run/README.md) verified real Notion test approvals in hosted Cloudflare Browser Run and in installed Chrome on the Mac. Both dry runs used an offline fixture and a synthetic PDF. The Mac test used a temporary tunnel that was closed afterward.
 
-The [production Worker and Mac relay](../../automation/somarts-dry-run/production/README.md) use a Notion connection limited to Invoices. The Worker checks the approver, cutover, reviewed version, original attachment, and prior requests. Its Durable Object authorizes one submit attempt on an unchanged approval. The Mac polls the Worker and keeps a local receipt outbox. Submission stays disabled while the dedicated Chrome Google session, production webhook payload, and isolated receipt writeback are verified.
+The [production Worker and Mac relay](../../automation/somarts-dry-run/production/README.md) use a Notion connection limited to Invoices. The Worker checks the approver, cutover, reviewed version, original attachment, and prior requests. Its Durable Object authorizes one submit attempt on an unchanged approval. The Mac polls the Worker and keeps a local receipt outbox. The dedicated Chrome preflight and isolated receipt writeback passed on January 2, 2027 UTC. Submission stays disabled until the reviewed fixes are deployed and the operator approves the production cutover.
 
 ## Annual W-9
 

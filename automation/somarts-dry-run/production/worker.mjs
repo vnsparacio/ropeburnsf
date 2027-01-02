@@ -207,11 +207,7 @@ export class SubmissionQueue extends DurableObject {
       return true;
     });
     if (!allowed) throw new ReviewBlock('This invoice, reference, or source has already been claimed. Reconcile the existing request.');
-    const active = await notion.update(page, {
-      Status: { status: { name: SUBMITTING } },
-      'Approved by': { people: [{ object: 'user', id: event.actor }] },
-      'Approved on': { date: { start: event.editedAt } },
-    });
+    const active = await notion.startSubmission(page, event.actor, event.editedAt);
     return { invoice, pdf, activeVersion: active.last_edited_time, snapshot };
   }
 

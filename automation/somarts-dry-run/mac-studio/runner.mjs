@@ -24,7 +24,7 @@ async function run() {
     try {
       const form = await prepareForm(null, config.form, null, null, null, { context, inspect: true });
       await form.close();
-      console.info('Chrome account and form verified. No submission attempted.');
+      console.info(`Chrome account, invoice fields, and PDF upload verified. Response copy: ${form.responseCopy}. No submission attempted.`);
     } finally {
       await context.close().catch(() => {});
     }
