@@ -25,6 +25,7 @@ export const actionable = {
   timing: 'Publish at is missing or disagrees with the existing Pacific publication rule.',
   late: 'The delivery window expired. An organizer must confirm a new delivery time.',
   content: 'The submission needs one original Notion-hosted PNG or JPEG and a supported nonempty caption.',
+  media: 'The original Notion graphic could not be downloaded or verified. Check the file and integration access.',
   changed: 'The Notion submission or authorization changed before the Facebook action. Review the record.',
 };
 

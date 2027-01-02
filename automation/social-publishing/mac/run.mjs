@@ -187,6 +187,17 @@ async function beginSignIn() {
 await mkdir(state, { recursive: true, mode: 0o700 });
 if (command === 'preview') {
   await preview(args[0]);
+} else if (command === 'check-notion') {
+  const notion = new Notion(await keychainToken());
+  const row = await notion.page(TEST_PAGE);
+  if (!isTest(row) || !contentReady(row)) throw new Error('The protected Notion test record is not usable.');
+  if (!Object.values(row.delivery).every(destination => destination.statusId && destination.linkId)) {
+    throw new Error('The integration could not read all five status and link properties.');
+  }
+  const graphic = await originalImage(row.file);
+  // Exercise the query permission without changing any rows or querying historical announcements.
+  for await (const unused of notion.pages(new Date().toISOString())) break;
+  console.log(JSON.stringify({ source: SOURCE, protectedTestRow: row.id, bytes: graphic.buffer.length, mimeType: graphic.mimeType }));
 } else if (command === 'sign-in') {
   await beginSignIn();
 } else if (command === 'pause') {
@@ -228,5 +239,5 @@ if (command === 'preview') {
     if (lock.listening) lock.close();
   }
 } else {
-  throw new Error('Expected run, status, preview, sign-in, pause, or reconcile.');
+  throw new Error('Expected run, status, preview, check-notion, sign-in, pause, or reconcile.');
 }

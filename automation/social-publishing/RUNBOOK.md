@@ -24,6 +24,7 @@ Provision a Notion integration dedicated to Social Posts. Connect it only to tha
 
 ```sh
 "$fb_runner_node" "$fb_runner_cli" "$fb_runner_dir" sign-in
+"$fb_runner_node" "$fb_runner_cli" "$fb_runner_dir" check-notion
 "$fb_runner_node" "$fb_runner_cli" "$fb_runner_dir" preview
 ```
 

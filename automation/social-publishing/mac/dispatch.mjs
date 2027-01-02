@@ -217,7 +217,7 @@ export class Dispatcher {
       }
       const window = deliveryWindow(row, timing, this.now());
       let downloaded;
-      const image = () => downloaded ??= this.image(row.file);
+      const image = () => downloaded ??= this.image(row.file).catch(() => { throw new DeliveryError('media'); });
       for (const group of GROUPS) {
         if (!(await this.config()).publishEnabled) return;
         await this.deliver(row, group, timing, window, image);
