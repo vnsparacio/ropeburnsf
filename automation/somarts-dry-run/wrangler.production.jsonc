@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ropeburn-somarts-submit",
+  "main": "production/worker.mjs",
+  "compatibility_date": "2026-04-15",
+  "compatibility_flags": ["nodejs_compat"],
+  "browser": { "binding": "BROWSER" },
+  "durable_objects": {
+    "bindings": [{ "name": "SUBMISSIONS", "class_name": "SubmissionQueue" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["SubmissionQueue"] }],
+  "observability": { "enabled": true }
+}
