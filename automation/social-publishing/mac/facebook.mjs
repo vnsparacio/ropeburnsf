@@ -71,7 +71,10 @@ async function inspectSchedule(page, dueAt) {
   const open = page.getByRole('button', { name: 'Schedule post', exact: true }).filter({ visible: true });
   if (await open.count() !== 1 || !(await open.isEnabled())) return null;
   await open.click();
-  const schedule = page.getByRole('dialog').filter({ visible: true }).filter({ hasText: /Schedule post/i });
+  const schedule = page.getByRole('dialog').filter({
+    visible: true,
+    has: page.getByRole('heading', { name: /^Schedule post$/i }),
+  });
   const dialogs = await schedule.all();
   if (dialogs.length !== 1) return null;
   const [panel] = dialogs;
@@ -184,7 +187,7 @@ export class Facebook {
           if (await native.count() !== 1 || !(await native.isEnabled())) return null;
           await native.click();
           const panel = page.getByRole('dialog').filter({ visible: true }).filter({
-            has: page.getByRole('heading', { name: 'Schedule post', exact: true }),
+            has: page.getByRole('heading', { name: /^Schedule post$/i }),
           });
           if (await panel.count() !== 1) return null;
           return panel.evaluate(dialog => ({
