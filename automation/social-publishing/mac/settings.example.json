@@ -1,0 +1,12 @@
+{
+  "publishEnabled": false,
+  "authorization": {
+    "approvalReference": "",
+    "approvedAt": "",
+    "cutover": "",
+    "creatorIds": [],
+    "facebookProfileUrl": "",
+    "destinations": ["rope-burn", "races-bar", "sfldg", "ldg-mentoring", "gearup-weekend"],
+    "featureRopeBurn": false
+  }
+}
