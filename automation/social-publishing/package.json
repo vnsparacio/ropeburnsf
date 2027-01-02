@@ -1,0 +1,23 @@
+{
+  "name": "rope-burn-social-publishing",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "check": "tsc --noEmit",
+    "test": "node --disable-warning=ExperimentalWarning --test timing.test.mjs mac/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=24",
+    "npm": ">=10.9.9"
+  },
+  "devDependencies": {
+    "@types/node": "^22.9.0",
+    "typescript": "^5.8.0"
+  },
+  "dependencies": {
+    "@notionhq/workers": ">=0.0.0",
+    "playwright-core": "1.66.1"
+  }
+}
